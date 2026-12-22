@@ -1,3 +1,113 @@
+import { useCallback, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Download } from "lucide-react";
+import { useData } from "../data/DataProvider";
+import { useToast } from "../components/Toast";
+import { LeadCard } from "../components/LeadCard";
+import { seguidoresNum, tipoCls, uf, type Phone } from "../lib/leads";
+import { fill, pickTemplate, waUrl } from "../lib/messages";
+import { leadsToCSV } from "../lib/csv";
+import { STATUSES, STATUS_LABEL, type Lead, type Status } from "../lib/types";
+
+type Ord = "nome" | "seg" | "uf";
+
 export function Leads() {
-  return <div className="page"><div className="page-head"><h1>Leads</h1></div></div>;
+  const { leads, templates, settings, setStatus, setNote, markTemplateUsed, updateSettings } = useData();
+  const toast = useToast();
+  const [q, setQ] = useState("");
+  const [fTipo, setFTipo] = useState("");
+  const [fUF, setFUF] = useState("");
+  const [fStatus, setFStatus] = useState("");
+  const [ord, setOrd] = useState<Ord>("nome");
+
+  const ufs = useMemo(() => [...new Set(leads.map(uf).filter(Boolean))].sort(), [leads]);
+
+  const list = useMemo(() => {
+    const qq = q.trim().toLowerCase();
+    const r = leads.filter((l) => {
+      if (fTipo && tipoCls(l) !== fTipo) return false;
+      if (fUF && uf(l) !== fUF) return false;
+      if (fStatus && l.status !== fStatus) return false;
+      if (qq && ![l.nome, l.instagram, l.tipo, l.racas, l.local, l.whatsapp, l.observacoes, l.note].join(" ").toLowerCase().includes(qq)) return false;
+      return true;
+    });
+    const byNome = (a: Lead, b: Lead) => a.nome.localeCompare(b.nome, "pt-BR");
+    r.sort(ord === "seg" ? (a, b) => seguidoresNum(b) - seguidoresNum(a)
+      : ord === "uf" ? (a, b) => uf(a).localeCompare(uf(b)) || byNome(a, b) : byNome);
+    return r;
+  }, [leads, q, fTipo, fUF, fStatus, ord]);
+
+  const hrefFor = useCallback((l: Lead, p: Phone) => {
+    const t = pickTemplate(l, templates, settings);
+    return waUrl(p.full, t ? fill(t.body, l, settings.demo_url) : "", settings.use_web);
+  }, [templates, settings]);
+
+  const onWhatsApp = useCallback((l: Lead) => {
+    if (settings.auto_mark && l.status === "novo") {
+      setStatus(l, "contatado"); // also records template_used
+      toast("Marcado como contatado");
+    } else if (!l.template_used) {
+      const t = pickTemplate(l, templates, settings);
+      if (t) markTemplateUsed(l, t.name);
+    }
+  }, [settings, templates, setStatus, markTemplateUsed, toast]);
+
+  const onNote = useCallback((l: Lead, n: string) => { setNote(l, n); toast("Anotação salva"); }, [setNote, toast]);
+
+  function exportCSV() {
+    const blob = new Blob([leadsToCSV(list)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Leads Criapet ${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div><h1>Leads</h1><p>Canis e gatis para prospectar pelo WhatsApp.</p></div>
+        <div className="actions"><button onClick={exportCSV} disabled={!list.length}><Download size={16} /> Exportar CSV</button></div>
+      </div>
+
+      <div className="panel">
+        <div className="toolbar">
+          <input type="search" placeholder="Buscar por nome, @, raça, cidade, anotação…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select value={fTipo} onChange={(e) => setFTipo(e.target.value)} aria-label="Tipo">
+            <option value="">Canis e gatis</option><option value="canil">Só canis</option><option value="gatil">Só gatis</option><option value="ambos">Canil e gatil</option>
+          </select>
+          <select value={fUF} onChange={(e) => setFUF(e.target.value)} aria-label="Estado">
+            <option value="">Todos os estados</option>{ufs.map((u) => <option key={u}>{u}</option>)}
+          </select>
+          <select value={fStatus} onChange={(e) => setFStatus(e.target.value)} aria-label="Status">
+            <option value="">Todos os status</option>{STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s as Status]}</option>)}
+          </select>
+          <select value={ord} onChange={(e) => setOrd(e.target.value as Ord)} aria-label="Ordenar">
+            <option value="nome">Ordenar: nome</option><option value="seg">Ordenar: seguidores</option><option value="uf">Ordenar: estado</option>
+          </select>
+        </div>
+        <div className="toolbar-2">
+          <label className="check"><input type="checkbox" checked={settings.use_web} onChange={(e) => updateSettings({ use_web: e.target.checked })} /> Abrir no WhatsApp Web</label>
+          <label className="check"><input type="checkbox" checked={settings.auto_mark} onChange={(e) => updateSettings({ auto_mark: e.target.checked })} /> Marcar como contatado ao abrir</label>
+          <span className="count">{list.length} de {leads.length} leads</span>
+        </div>
+      </div>
+
+      {leads.length === 0 ? (
+        <div className="panel empty" style={{ marginTop: 16 }}>
+          <p>Você ainda não tem leads.</p>
+          <Link className="btn btn-brand" to="/importar">Importar CSV</Link>
+        </div>
+      ) : list.length === 0 ? (
+        <div className="empty">Nenhum lead com esses filtros.</div>
+      ) : (
+        <div className="cards">
+          {list.map((l) => (
+            <LeadCard key={l.id} lead={l} template={pickTemplate(l, templates, settings)}
+              hrefFor={hrefFor} onWhatsApp={onWhatsApp} onStatus={setStatus} onNote={onNote} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

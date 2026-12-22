@@ -3,7 +3,7 @@ import * as api from "./api";
 import { pickTemplate } from "../lib/messages";
 import type { Lead, Settings, Status, Template } from "../lib/types";
 
-interface DataCtx {
+export interface DataCtx {
   leads: Lead[];
   templates: Template[];
   settings: Settings;
@@ -19,6 +19,8 @@ interface DataCtx {
 }
 
 const Ctx = createContext<DataCtx | null>(null);
+/** Exposed for the dev-only preview (src/dev). */
+export const DataContext = Ctx;
 
 export function useData(): DataCtx {
   const c = useContext(Ctx);
