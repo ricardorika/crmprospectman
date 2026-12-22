@@ -26,9 +26,14 @@ E a gestão fiscal e financeira completa: NFC-e e NF-e na hora, sem abrir o site
     tipo: "Loja/varejo",
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [Queria te apresentar|Vim apresentar] nosso sistema de gestão para [loja|comércio].
+Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [Queria te apresentar|Vim te apresentar] nosso sistema de gestão para [loja|comércio].
 
-[Chega de caderninho no balcão:|Pra largar o caderninho do balcão:] nota fiscal na hora (NFC-e e NF-e), PDV com PIX e cartão, crediário com limite por cliente e estoque que se atualiza sozinho a cada venda. Financeiro com contas a pagar e receber e caixa fechando certo.
+[No dia a dia do balcão, ele resolve:|Ele organiza o dia a dia do balcão:]
+• Orçamento rápido, que vira venda sem digitar tudo de novo quando o cliente aprova
+• Controle de pedidos e encomendas, sem anotar em papel
+• Condicional: você sabe o que saiu, com qual cliente e até quando volta
+• Nota fiscal na hora (NFC-e e NF-e), PIX e cartão no caixa
+• Estoque atualizado a cada venda, crediário e financeiro fechando certo
 
 E o suporte é de gente de verdade, aqui da região.
 
@@ -39,9 +44,15 @@ E o suporte é de gente de verdade, aqui da região.
     tipo: "Loja de roupa/calçados",
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um sistema de gestão que [facilita muito a vida de|ajuda muito] loja de roupas e calçados.
+Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um sistema de gestão [feito pro dia a dia de|que facilita muito a vida de] loja de roupas e calçados.
 
-Crediário com limite por cliente, PDV com PIX e cartão, nota fiscal na hora e estoque [atualizado a cada venda|que se atualiza sozinho]. [Sem caderninho e sem digitar tudo de novo.|Tudo num lugar só, com o financeiro fechando certo.]
+• Condicional sob controle: o que cada cliente levou pra provar, o prazo pra devolver e o que virou venda
+• Pedidos e encomendas de clientes, pra não perder venda daquela peça que está em falta
+• Orçamento que vira venda sem digitar tudo de novo
+• Crediário com limite por cliente, PIX e cartão no caixa
+• Nota fiscal na hora e estoque atualizado a cada venda
+
+[Sem caderninho, tudo num lugar só.|Tudo num lugar só, com o financeiro fechando certo.]
 
 [Posso te mostrar como funciona?|Topa uma demonstração rápida?] É grátis e sem compromisso, online ou aí na loja: ${SITE}lojas.php`,
   },
@@ -52,7 +63,10 @@ Crediário com limite por cliente, PDV com PIX e cartão, nota fiscal na hora e 
 
 Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [Trabalhamos|A gente trabalha] com sistema de gestão para atacado e distribuidora.
 
-NF-e de atacado [na hora|em poucos cliques], sem abrir o site da Sefaz e sem digitar tudo de novo. Estoque que se atualiza sozinho, compras, e financeiro com contas a pagar e receber [fechando certo|batendo certinho].
+• Orçamento que vira pedido, e pedido que vira nota, sem digitar tudo de novo
+• Controle de pedidos dos clientes: o que está separado, faturado e entregue
+• NF-e de atacado [na hora|em poucos cliques], sem abrir o site da Sefaz
+• Estoque que se atualiza sozinho, compras e financeiro com contas a pagar e receber [fechando certo|batendo certinho]
 
 [Posso te mostrar funcionando?|Topa ver funcionando?] Demonstração grátis e sem compromisso: ${SITE}lojas.php`,
   },
@@ -63,7 +77,11 @@ NF-e de atacado [na hora|em poucos cliques], sem abrir o site da Sefaz e sem dig
 
 Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um sistema de gestão que [atende|funciona muito bem para] oficina, autoelétrica e autopeças.
 
-Ordem de serviço, nota fiscal na hora (NF-e e NFC-e), controle do estoque de peças, PIX e cartão no caixa e financeiro com contas a pagar e receber. [Tudo num lugar só.|Sem papelada.]
+• Orçamento que vira ordem de serviço quando o cliente aprova
+• Ordem de serviço com peças e mão de obra, sem papelada
+• Pedidos de peças e condicional: a peça que sai pra testar e volta se não servir fica registrada
+• Nota fiscal na hora (NF-e e NFC-e), estoque de peças, PIX e cartão no caixa
+• Financeiro com contas a pagar e receber
 
 E o suporte é de gente de verdade, aqui da região.
 
@@ -74,7 +92,7 @@ E o suporte é de gente de verdade, aqui da região.
     tipo: null,
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente ajuda|Ajudamos] empresas da região com sistema de gestão: nota fiscal na hora, PDV com PIX, estoque, compras e financeiro.
+Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente ajuda|Ajudamos] empresas da região com sistema de gestão: orçamentos e pedidos, nota fiscal na hora, PDV com PIX, estoque, compras e financeiro.
 
 [Sem digitar tudo de novo e com suporte de gente de verdade.|E com suporte de gente de verdade, aqui de Erechim.]
 

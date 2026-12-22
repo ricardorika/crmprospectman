@@ -37,4 +37,16 @@ describe("default companies", () => {
     expect(mercado).toMatch(/financeir/i);
     expect(dinamica.templates.find((t) => t.tipo === "Mecânica/autoelétrica")!.body).toMatch(/ordem de serviço/i);
   });
+
+  it("store templates (loja, roupas, peças) always mention condicional, pedidos and orçamento", () => {
+    for (const tipo of ["Loja/varejo", "Loja de roupa/calçados", "Mecânica/autoelétrica"]) {
+      const body = dinamica.templates.find((t) => t.tipo === tipo)!.body;
+      expect(body, tipo).toMatch(/condicional/i);
+      expect(body, tipo).toMatch(/pedido/i);
+      expect(body, tipo).toMatch(/orçamento/i);
+    }
+    const atacado = dinamica.templates.find((t) => t.tipo === "Atacado/distribuidora")!.body;
+    expect(atacado).toMatch(/pedido/i);
+    expect(atacado).toMatch(/orçamento/i);
+  });
 });
