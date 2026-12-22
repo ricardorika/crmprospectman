@@ -35,8 +35,22 @@ describe("legacyToPatches", () => {
     const r = legacyToPatches({ "@b": { s: "novo", n: "anotação" } }, leads);
     expect(r.patches).toEqual([{ id: "2", status: "novo", status_at: null, contacted_at: null, note: "anotação" }]);
   });
-  it("contacted without time gets status_at now-ish", () => {
-    const r = legacyToPatches({ "@b": { s: "contatado" } }, leads, new Date("2026-12-22T10:00:00Z"));
-    expect(r.patches[0].contacted_at).toBe("2026-12-22T10:00:00.000Z");
+  it("contacted without time does not invent a date (no fake 'contacted today')", () => {
+    const r = legacyToPatches({ "@b": { s: "contatado" } }, leads);
+    expect(r.patches).toEqual([{ id: "2", status: "contatado", status_at: null, contacted_at: null }]);
+  });
+  it("never overwrites leads already worked in the CRM (re-sending the backup is safe)", () => {
+    const worked = [
+      { ...L("1", "@a"), status: "interessado" as const, note: "fechar dia 10", contacted_at: "2026-12-20T00:00:00.000Z" },
+      { ...L("2", "@b"), note: "anotação nova" },
+      L("3", "@c"),
+    ];
+    const r = legacyToPatches(
+      { "@a": { s: "contatado", t: 1, n: "velha" }, "@b": { s: "contatado", t: 1 }, "@c": { s: "novo" } },
+      worked,
+    );
+    expect(r.patches).toEqual([]);
+    expect(r.kept).toBe(2);
+    expect(r.unmatched).toBe(0);
   });
 });

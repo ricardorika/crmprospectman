@@ -27,6 +27,14 @@ Menus: Dashboard, Leads, Mensagens, Importar e Configurações.
 2. **Importar → Importar leads (CSV)**: envie `Leads CriaPet 238.csv`.
 3. **Importar → Migrar do site antigo**: siga os passos para trazer status, anotações e modelos.
 
+## Segurança
+- **RLS em todas as tabelas**: cada usuário logado só lê e altera as próprias linhas. Visitantes sem login não acessam nada (`revoke ... from anon` no `schema.sql`).
+- **Só a chave publishable/anon vai para o app.** A `service_role` / *secret* nunca deve ir para o `.env` nem para a Vercel.
+- **Feche o cadastro depois de criar sua conta**: Supabase → **Authentication → Sign In / Providers** → desligue **Allow new users to sign up**. Sem isso, qualquer pessoa com o link consegue criar uma conta (vazia, sem ver seus dados, mas usando seu banco).
+- Senha forte: em **Authentication → Policies/Providers → Email**, aumente o tamanho mínimo da senha (ex.: 10).
+- O `vercel.json` envia cabeçalhos de segurança (CSP, anti-iframe, `noindex`).
+- `.env.local` não vai para o Git (`.gitignore`).
+
 ## Rodar no computador
 ```bash
 npm install

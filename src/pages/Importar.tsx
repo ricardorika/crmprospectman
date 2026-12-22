@@ -5,6 +5,7 @@ import { useToast } from "../components/Toast";
 import * as api from "../data/api";
 import { csvStatus, parseCSV, rowToLead } from "../lib/csv";
 import { LEGACY_CONSOLE_SNIPPET, parseLegacyBackup } from "../lib/legacy";
+import { DEFAULT_TEMPLATES } from "../lib/messages";
 import { legacyToPatches, type LeadPatch } from "../lib/importing";
 import type { LeadInput, Status } from "../lib/types";
 
@@ -33,10 +34,9 @@ export function Importar() {
       let statusApplied = 0;
       if (withStatus.size) {
         const fresh = (await api.fetchAll()).leads;
-        const now = new Date().toISOString();
         const patches: LeadPatch[] = fresh
           .filter((l) => l.status === "novo" && withStatus.has(l.key))
-          .map((l) => ({ id: l.id, status: withStatus.get(l.key)!, status_at: now, contacted_at: now }));
+          .map((l) => ({ id: l.id, status: withStatus.get(l.key)! })); // no real date in the CSV: dates stay empty
         await api.applyPatches(patches);
         statusApplied = patches.length;
       }
@@ -58,18 +58,20 @@ export function Importar() {
     try {
       const b = parseLegacyBackup(await f.text());
       const fresh = (await api.fetchAll()).leads;
-      const { patches, unmatched } = legacyToPatches(b.statuses, fresh);
+      const { patches, unmatched, kept } = legacyToPatches(b.statuses, fresh);
       await api.applyPatches(patches);
 
-      const byName = new Set(templates.map((t) => t.name));
+      const byName = new Map(templates.map((t) => [t.name, t]));
+      const defaults = new Map(DEFAULT_TEMPLATES.map((d) => [d.name, d.body]));
       let pos = Math.max(-1, ...templates.map((t) => t.position));
-      await api.upsertTemplatesByName(b.templates.filter((t) => byName.has(t.name)));
+      // Existing templates are only replaced while still untouched (= default body), so edits made in the CRM survive a re-send.
+      await api.upsertTemplatesByName(b.templates.filter((t) => byName.has(t.name) && byName.get(t.name)!.body === defaults.get(t.name)));
       await api.upsertTemplatesByName(b.templates.filter((t) => !byName.has(t.name)).map((t) => ({ ...t, position: ++pos })));
       if (Object.keys(b.settings).length) await api.saveSettings(b.settings);
 
       await reload();
       setLegRes({
-        text: `${patches.length} status/anotações aplicados, ${unmatched} sem lead correspondente${unmatched ? " (importe o CSV desses leads e envie o backup de novo)" : ""}, ${b.templates.length} modelos.`,
+        text: `${patches.length} status/anotações aplicados, ${kept} já trabalhados no CRM (mantidos), ${unmatched} sem lead correspondente${unmatched ? " (importe o CSV desses leads e envie o backup de novo)" : ""}, ${b.templates.length} modelos.`,
       });
       toast("Backup importado");
     } catch (err) {
@@ -104,7 +106,7 @@ export function Importar() {
 
         <div className="panel">
           <h2>2. Migrar do site antigo</h2>
-          <p className="hint">Traz os status, anotações e modelos que estão salvos no navegador onde você usava o site antigo. Importe o CSV antes.</p>
+          <p className="hint">Traz os status, anotações e modelos que estão salvos no navegador onde você usava o site antigo. Importe o CSV antes. Pode enviar de novo sem medo: leads que você já mexeu no CRM não são alterados.</p>
           <ol className="steps">
             <li>Abra o site antigo nesse navegador e desbloqueie com a senha.</li>
             <li>Aperte <b>F12</b> e vá na aba <b>Console</b>.</li>

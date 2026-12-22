@@ -57,13 +57,20 @@ alter table public.templates enable row level security;
 alter table public.settings  enable row level security;
 
 drop policy if exists "own leads" on public.leads;
-create policy "own leads" on public.leads for all
-  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+create policy "own leads" on public.leads for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 
 drop policy if exists "own templates" on public.templates;
-create policy "own templates" on public.templates for all
-  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+create policy "own templates" on public.templates for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 
 drop policy if exists "own settings" on public.settings;
-create policy "own settings" on public.settings for all
-  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+create policy "own settings" on public.settings for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+
+-- Segurança: só usuários logados acessam as tabelas (cada um só as próprias linhas, pelas regras acima).
+-- Visitantes anônimos (sem login) não conseguem nem consultar.
+revoke all on public.leads, public.templates, public.settings from anon;
+grant select, insert, update, delete on public.leads, public.templates, public.settings to authenticated;
+revoke execute on function public.touch_updated_at() from anon, authenticated, public;
+alter function public.touch_updated_at() set search_path = '';
