@@ -1,0 +1,60 @@
+export type Status = "novo" | "contatado" | "respondeu" | "interessado" | "sem interesse";
+
+export const STATUSES: Status[] = ["novo", "contatado", "respondeu", "interessado", "sem interesse"];
+
+export const STATUS_LABEL: Record<Status, string> = {
+  novo: "⚪ Não contatado",
+  contatado: "🔵 Contatado",
+  respondeu: "🟢 Respondeu",
+  interessado: "🟠 Interessado",
+  "sem interesse": "🔴 Sem interesse",
+};
+
+export const STATUS_COLOR: Record<Status, string> = {
+  novo: "#9ca3af",
+  contatado: "#3b82f6",
+  respondeu: "#16a34a",
+  interessado: "#e8743b",
+  "sem interesse": "#dc2626",
+};
+
+export interface Lead {
+  id: string;
+  key: string;
+  nome: string;
+  instagram: string;
+  tipo: string;
+  racas: string;
+  local: string;
+  whatsapp: string;
+  seguidores: string;
+  fonte: string;
+  observacoes: string;
+  status: Status;
+  status_at: string | null;
+  contacted_at: string | null;
+  template_used: string | null;
+  note: string;
+  created_at: string;
+}
+
+export type LeadInput = Omit<
+  Lead,
+  "id" | "status" | "status_at" | "contacted_at" | "template_used" | "note" | "created_at"
+>;
+
+export interface Template {
+  id: string;
+  name: string;
+  body: string;
+  active: boolean;
+  position: number;
+}
+
+export interface Settings {
+  demo_url: string;
+  use_web: boolean;
+  auto_mark: boolean;
+  auto_rotate: boolean;
+  current_template: string | null;
+}
