@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Download } from "lucide-react";
-import { useData } from "../data/DataProvider";
+import { ALL, useData } from "../data/DataProvider";
 import { useToast } from "../components/Toast";
 import { LeadCard } from "../components/LeadCard";
 import { seguidoresNum, uf, type Phone } from "../lib/leads";
@@ -12,7 +12,8 @@ import { STATUSES, STATUS_LABEL, type Lead, type Status } from "../lib/types";
 type Ord = "nome" | "seg" | "uf";
 
 export function Leads() {
-  const { leads, templates, settings, setStatus, setNote, markTemplateUsed, updateSettings } = useData();
+  const { scopedLeads: leads, companyId, companyById, templates, settings, setStatus, setNote, markTemplateUsed, updateSettings } = useData();
+  const showCompany = companyId === ALL;
   const toast = useToast();
   const [q, setQ] = useState("");
   const [fTipo, setFTipo] = useState("");
@@ -40,8 +41,9 @@ export function Leads() {
 
   const hrefFor = useCallback((l: Lead, p: Phone) => {
     const t = pickTemplate(l, templates, settings);
-    return waUrl(p.full, t ? fill(t.body, l, settings.demo_url) : "", settings.use_web);
-  }, [templates, settings]);
+    const demo = companyById(l.company_id)?.demo_url || settings.demo_url;
+    return waUrl(p.full, t ? fill(t.body, l, demo) : "", settings.use_web);
+  }, [templates, settings, companyById]);
 
   const onWhatsApp = useCallback((l: Lead) => {
     if (settings.auto_mark && l.status === "novo") {
@@ -67,7 +69,7 @@ export function Leads() {
   return (
     <div className="page">
       <div className="page-head">
-        <div><h1>Leads</h1><p>Contatos para prospectar pelo WhatsApp.</p></div>
+        <div><h1>Leads</h1><p>{showCompany ? "Contatos de todas as empresas" : `Lista da ${companyById(companyId)?.name ?? "empresa"}`} para prospectar pelo WhatsApp.</p></div>
         <div className="actions"><button onClick={exportCSV} disabled={!list.length}><Download size={16} /> Exportar CSV</button></div>
       </div>
 
@@ -105,7 +107,8 @@ export function Leads() {
         <div className="cards">
           {list.map((l) => (
             <LeadCard key={l.id} lead={l} template={pickTemplate(l, templates, settings)}
-              hrefFor={hrefFor} onWhatsApp={onWhatsApp} onStatus={setStatus} onNote={onNote} />
+              hrefFor={hrefFor} onWhatsApp={onWhatsApp} onStatus={setStatus} onNote={onNote}
+              companyName={showCompany ? companyById(l.company_id)?.name : undefined} />
           ))}
         </div>
       )}

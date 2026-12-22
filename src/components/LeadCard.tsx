@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from "react";
-import { phones, tipoCls, uf, type Phone } from "../lib/leads";
+import { isPet, phones, tipoCls, uf, type Phone } from "../lib/leads";
 import { STATUSES, STATUS_LABEL, type Lead, type Status, type Template } from "../lib/types";
 
 const fmtD = (t: string | null) =>
@@ -13,36 +13,51 @@ export interface LeadCardProps {
   onWhatsApp(lead: Lead, phone: Phone): void;
   onStatus(lead: Lead, s: Status): void;
   onNote(lead: Lead, note: string): void;
+  /** Shown as a tag when listing several companies. */
+  companyName?: string;
 }
 
-export const LeadCard = memo(function LeadCard({ lead: l, template, hrefFor, onWhatsApp, onStatus, onNote }: LeadCardProps) {
+/** Profile link: @handle → Instagram; a site/URL → that site; else the source link. */
+export function profileLink(l: Pick<Lead, "instagram" | "fonte">): { href: string; label: string } | null {
+  const v = (l.instagram || "").trim();
+  if (v.startsWith("@")) return { href: `https://www.instagram.com/${encodeURIComponent(v.slice(1))}/`, label: v };
+  if (/^(https?:\/\/)?[\w-]+(\.[\w-]+)+/i.test(v)) {
+    const href = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+    return { href, label: v.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "") };
+  }
+  if (/^https?:\/\//i.test(l.fonte || "")) return { href: l.fonte, label: "Fonte" };
+  return null;
+}
+
+export const LeadCard = memo(function LeadCard({ lead: l, template, hrefFor, onWhatsApp, onStatus, onNote, companyName }: LeadCardProps) {
   const [note, setNote] = useState(l.note);
   useEffect(() => setNote(l.note), [l.note]);
   const tc = tipoCls(l);
   const u = uf(l);
-  const handle = (l.instagram || "").replace(/^@/, "");
-  const igUrl = handle ? `https://www.instagram.com/${encodeURIComponent(handle)}/` : l.fonte;
+  const link = profileLink(l);
+  const pet = isPet(l);
   const ps = phones(l);
 
   return (
     <div className="card" data-s={l.status}>
       <div className="row">
-        <span className={`tag ${tc}`}>{l.tipo || "—"}</span>
+        {companyName && <span className="tag company">{companyName}</span>}
+        <span className={`tag ${pet ? tc : ""}`}>{l.tipo || "—"}</span>
         {u && <span className="tag">{u}</span>}
       </div>
       <h3>{l.nome}</h3>
       <div className="meta">
-        {igUrl && <a className="ig" href={igUrl} target="_blank" rel="noopener">{l.instagram || "Instagram"}</a>}
-        {l.seguidores && <span>👥 {l.seguidores}</span>}
+        {link && <a className="ig" href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>}
+        {/\d/.test(l.seguidores) && <span>👥 {l.seguidores}</span>}
       </div>
       <div className="meta">
-        {l.racas && <span>{tc === "gatil" ? "🐱" : "🐶"} {l.racas}</span>}
+        {l.racas && <span>{pet ? (tc === "gatil" ? "🐱" : "🐶") : "🏷️"} {l.racas}</span>}
         {l.local && <span>📍 {l.local}</span>}
       </div>
       {ps.length > 0 ? (
         <div className="phones">
-          {ps.map((p) => (
-            <a key={p.full} className="btn btn-wa" href={hrefFor(l, p)} target="_blank" rel="noopener"
+          {ps.map((p, i) => (
+            <a key={p.full + i} className="btn btn-wa" href={hrefFor(l, p)} target="_blank" rel="noopener"
               onClick={(e) => { e.currentTarget.href = hrefFor(l, p); onWhatsApp(l, p); }}>
               💬 {p.label}
             </a>

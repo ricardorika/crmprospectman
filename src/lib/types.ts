@@ -30,6 +30,7 @@ export interface Lead {
   seguidores: string;
   fonte: string;
   observacoes: string;
+  company_id: string;
   status: Status;
   status_at: string | null;
   contacted_at: string | null;
@@ -40,7 +41,7 @@ export interface Lead {
 
 export type LeadInput = Omit<
   Lead,
-  "id" | "status" | "status_at" | "contacted_at" | "template_used" | "note" | "created_at"
+  "id" | "company_id" | "status" | "status_at" | "contacted_at" | "template_used" | "note" | "created_at"
 >;
 
 export interface Template {
@@ -48,6 +49,16 @@ export interface Template {
   name: string;
   body: string;
   active: boolean;
+  position: number;
+  company_id: string;
+  /** Only for leads of this tipo; null = every tipo of the company. */
+  tipo: string | null;
+}
+
+export interface Company {
+  id: string;
+  name: string;
+  demo_url: string;
   position: number;
 }
 

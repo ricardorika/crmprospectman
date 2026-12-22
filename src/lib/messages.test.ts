@@ -5,10 +5,11 @@ import type { Lead, Settings, Template } from "./types";
 const lead = (p: Partial<Lead> = {}): Lead => ({
   id: "1", key: "@canil_rei_dos_presascanarios", nome: "Canil Rei", instagram: "@canil_rei_dos_presascanarios",
   tipo: "Canil", racas: "Presa Canário", local: "DDD 11", whatsapp: "(11) 94035-5398", seguidores: "110 mil",
-  fonte: "", observacoes: "", status: "novo", status_at: null, contacted_at: null, template_used: null, note: "",
+  fonte: "", observacoes: "", company_id: "c1", status: "novo", status_at: null, contacted_at: null, template_used: null, note: "",
   created_at: "", ...p,
 });
-const tpl = (name: string, position: number, active = true): Template => ({ id: name, name, body: name + " {nome}", active, position });
+const tpl = (name: string, position: number, active = true, p: Partial<Template> = {}): Template =>
+  ({ id: name, name, body: name + " {nome}", active, position, company_id: "c1", tipo: null, ...p });
 const settings = (p: Partial<Settings> = {}): Settings => ({
   demo_url: DEFAULT_DEMO, use_web: false, auto_mark: true, auto_rotate: true, current_template: null, ...p,
 });
@@ -51,6 +52,35 @@ describe("pickTemplate", () => {
   });
   it("returns undefined with no templates", () => {
     expect(pickTemplate(lead(), [], settings())).toBeUndefined();
+  });
+});
+
+describe("pickTemplate — empresas e tipos", () => {
+  const ts = [
+    tpl("Geral", 0), tpl("Mercado", 1, true, { tipo: "Supermercado/mercado" }),
+    tpl("Outra empresa", 2, true, { company_id: "c2" }),
+  ];
+  it("only uses templates of the lead company", () => {
+    expect(pickTemplate(lead({ company_id: "c2" }), ts, settings())?.name).toBe("Outra empresa");
+  });
+  it("prefers templates made for the lead tipo (case-insensitive)", () => {
+    expect(pickTemplate(lead({ tipo: "supermercado/mercado " }), ts, settings())?.name).toBe("Mercado");
+  });
+  it("falls back to the general templates for other tipos", () => {
+    expect(pickTemplate(lead({ tipo: "Mecânica/autoelétrica" }), ts, settings())?.name).toBe("Geral");
+  });
+  it("falls back to any template of the company when there is no general one", () => {
+    expect(pickTemplate(lead({ tipo: "Ótica" }), [tpl("Mercado", 0, true, { tipo: "Supermercado/mercado" })], settings())?.name).toBe("Mercado");
+  });
+  it("returns undefined when the company has no templates", () => {
+    expect(pickTemplate(lead({ company_id: "c9" }), ts, settings())).toBeUndefined();
+  });
+});
+
+describe("fill — genérico", () => {
+  it("{tipo} is the sheet tipo for non-pet leads and {ramo} is the detail column", () => {
+    const l = lead({ tipo: "Loja/varejo", racas: "Utilidades domésticas" });
+    expect(fill("{tipo}|{ramo}", l, "")).toBe("loja/varejo|Utilidades domésticas");
   });
 });
 

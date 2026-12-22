@@ -50,7 +50,7 @@ export function templatePerformance(leads: Lead[], templates: Template[]) {
   return templates.map((t) => {
     let enviados = 0, respostas = 0;
     for (const l of leads) {
-      if (l.template_used === t.name && l.status !== "novo") {
+      if (l.template_used === t.name && l.company_id === t.company_id && l.status !== "novo") {
         enviados++;
         if (answered(l.status)) respostas++;
       }

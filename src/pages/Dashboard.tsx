@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Upload } from "lucide-react";
-import { useData } from "../data/DataProvider";
+import { ALL, useData } from "../data/DataProvider";
 import { kpis, byStatus, byUF, contactsPerDay, templatePerformance } from "../lib/stats";
 import { STATUS_COLOR, STATUS_LABEL } from "../lib/types";
 import { HBars } from "../components/charts/HBars";
@@ -11,7 +11,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const statusName = (s: string) => STATUS_LABEL[s as keyof typeof STATUS_LABEL].replace(/^\S+\s/, "");
 
 export function Dashboard() {
-  const { leads, templates } = useData();
+  const { scopedLeads: leads, templates, companyId, companies, companyById } = useData();
+  const scopeName = companyId === ALL ? "todas as empresas" : companyById(companyId)?.name ?? "";
   const [days, setDays] = useState(30);
   const [showTable, setShowTable] = useState(false);
 
@@ -20,15 +21,22 @@ export function Dashboard() {
   const ufs = useMemo(() => byUF(leads), [leads]);
   const daily = useMemo(() => contactsPerDay(leads, days), [leads, days]);
   const perf = useMemo(
-    () => templatePerformance(leads, [...templates].sort((a, b) => a.position - b.position)),
-    [leads, templates],
+    () => {
+      const own = templates.filter((t) => companyId === ALL || t.company_id === companyId);
+      const order = (t: (typeof templates)[number]) => companies.findIndex((c) => c.id === t.company_id) * 1000 + t.position;
+      const sorted = [...own].sort((a, b) => order(a) - order(b));
+      return templatePerformance(leads, sorted).map((p, i) => ({
+        ...p, name: companyId === ALL ? `${companyById(sorted[i].company_id)?.name ?? ""} · ${p.name}` : p.name,
+      }));
+    },
+    [leads, templates, companyId, companies, companyById],
   );
   const inWindow = daily.reduce((s, d) => s + d.n, 0);
 
   if (!leads.length) {
     return (
       <div className="page">
-        <div className="page-head"><div><h1>Dashboard</h1><p>Visão geral da sua prospecção.</p></div></div>
+        <div className="page-head"><div><h1>Dashboard</h1><p>Visão geral da prospecção · {scopeName}.</p></div></div>
         <div className="panel empty">
           <p>Nenhum lead ainda. Importe sua planilha para começar.</p>
           <Link className="btn btn-brand" to="/importar"><Upload size={16} /> Importar leads</Link>
@@ -49,7 +57,7 @@ export function Dashboard() {
   return (
     <div className="page">
       <div className="page-head">
-        <div><h1>Dashboard</h1><p>Visão geral da sua prospecção.</p></div>
+        <div><h1>Dashboard</h1><p>Visão geral da prospecção · {scopeName}.</p></div>
         <div className="actions"><Link className="btn btn-brand" to="/leads">Ir para os leads</Link></div>
       </div>
 

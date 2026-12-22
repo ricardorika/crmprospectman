@@ -1,12 +1,23 @@
 // DEV ONLY (http://localhost:5179/?preview): renders the app with fake in-memory data, no Supabase.
 import { useMemo, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { DataContext, type DataCtx } from "../data/DataProvider";
+import { ALL, DataContext, type DataCtx } from "../data/DataProvider";
 import { DEFAULT_SETTINGS } from "../data/api";
 import { ToastProvider } from "../components/Toast";
 import { Layout } from "../components/Layout";
 import { DEFAULT_TEMPLATES } from "../lib/messages";
-import { STATUSES, type Lead, type Settings, type Template } from "../lib/types";
+import { DEFAULT_COMPANIES } from "../lib/companies";
+import { STATUSES, type Company, type Lead, type Settings, type Template } from "../lib/types";
+
+const COMPANIES: Company[] = DEFAULT_COMPANIES.map((c, i) => ({ id: "c" + i, name: c.name, demo_url: c.demo_url, position: i }));
+const DIN = [
+  ["Supermercado Bonatto", "Supermercado/mercado", "Supermercado", "Viadutos", "(54) 99630-9855", ""],
+  ["Pisocenter Erechim", "Loja/varejo", "Pisos/materiais de construção", "Erechim", "(54) 98163-0043", "pisocenter.com"],
+  ["Loja Rosa Lua", "Loja de roupa/calçados", "Moda feminina", "Campinas do Sul", "(54) 99676-0203", "@loja.rosalua"],
+  ["Mecânica Miotto", "Mecânica/autoelétrica", "Mecânica", "Getúlio Vargas", "(54) 98449-8558", "https://www.instagram.com/mecmiotto"],
+  ["LD Distribuidora de Bebidas", "Atacado/distribuidora", "Distribuidora de bebidas", "Gaurama", "(54) 99972-1948", ""],
+  ["Ótica Hórus", "Ótica", "Ótica", "Erechim", "(54) 99918-6545", "@horusoticas"],
+];
 import { Dashboard } from "../pages/Dashboard";
 import { Leads } from "../pages/Leads";
 import { Mensagens } from "../pages/Mensagens";
@@ -31,18 +42,34 @@ function fakeLeads(): Lead[] {
       seguidores: `${(i * 1.7 + 0.4).toFixed(1).replace(".", ",")} mil`, fonte: "", observacoes: "",
       status, status_at: status === "novo" ? null : day.toISOString(), contacted_at: status === "novo" ? null : day.toISOString(),
       template_used: status === "novo" ? null : DEFAULT_TEMPLATES[i % 3].name, note: i === 21 ? "Pediu vídeo" : "", created_at: "",
+      company_id: "c0",
     });
   }
+  DIN.forEach(([nome, tipo, racas, local, whatsapp, instagram], i) => out.push({
+    id: "d" + i, key: nome.toLowerCase(), nome, instagram, tipo, racas, local, whatsapp, seguidores: "WhatsApp/celular",
+    fonte: "", observacoes: "", status: i < 3 ? "novo" : "contatado", status_at: null, contacted_at: null,
+    template_used: null, note: "", created_at: "", company_id: "c1",
+  }));
   return out;
 }
 
 export default function Preview() {
   const [leads, setLeads] = useState<Lead[]>(fakeLeads);
-  const [templates, setTemplates] = useState<Template[]>(DEFAULT_TEMPLATES.map((t, i) => ({ id: "t" + i, name: t.name, body: t.body, active: true, position: i })));
+  const [templates, setTemplates] = useState<Template[]>(DEFAULT_COMPANIES.flatMap((c, ci) =>
+    c.templates.map((t, i) => ({ id: `t${ci}-${i}`, name: t.name, body: t.body, tipo: t.tipo, active: true, position: i, company_id: "c" + ci }))));
+  const [companies, setCompanies] = useState<Company[]>(COMPANIES);
+  const [companyId, setCompanyId] = useState<string>(() => new URLSearchParams(location.search).get("empresa") || ALL);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const patch = (id: string, p: Partial<Lead>) => setLeads((ls) => ls.map((l) => (l.id === id ? { ...l, ...p } : l)));
   const value = useMemo<DataCtx>(() => ({
-    leads, templates, settings, loading: false, error: null,
+    leads, templates, settings, loading: false, error: null, companies, companyId, setCompanyId,
+    scopedLeads: companyId === ALL ? leads : leads.filter((l) => l.company_id === companyId),
+    companyById: (id) => companies.find((c) => c.id === id),
+    saveCompany: async (c) => {
+      const saved = { id: c.id ?? "c" + Date.now(), demo_url: "", position: companies.length, ...companies.find((x) => x.id === c.id), ...c } as Company;
+      setCompanies((cs) => (c.id ? cs.map((x) => (x.id === c.id ? saved : x)) : [...cs, saved]));
+      return saved;
+    },
     reload: async () => {},
     setStatus: (l, status) => patch(l.id, { status, status_at: new Date().toISOString(), contacted_at: l.contacted_at ?? new Date().toISOString() }),
     setNote: (l, note) => patch(l.id, { note }),
@@ -54,7 +81,7 @@ export default function Preview() {
       return saved;
     },
     deleteTemplate: async (id) => setTemplates((ts) => ts.filter((x) => x.id !== id)),
-  }), [leads, templates, settings]);
+  }), [leads, templates, settings, companies, companyId]);
   return (
     <ToastProvider>
       <DataContext.Provider value={value}>

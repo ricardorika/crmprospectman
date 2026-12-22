@@ -74,3 +74,71 @@ revoke all on public.leads, public.templates, public.settings from anon;
 grant select, insert, update, delete on public.leads, public.templates, public.settings to authenticated;
 revoke execute on function public.touch_updated_at() from anon, authenticated, public;
 alter function public.touch_updated_at() set search_path = '';
+
+-- =====================================================================
+-- Empresas (listas separadas: Criapet, Dinâmica Sistemas, …) — dez/2026
+-- Pode rodar por cima: dados existentes vão para a empresa "Criapet".
+-- =====================================================================
+
+create table if not exists public.companies (
+  id         uuid primary key default gen_random_uuid(),
+  owner_id   uuid not null default auth.uid() references auth.users on delete cascade,
+  name       text not null,
+  demo_url   text not null default '',
+  position   int not null default 0,
+  created_at timestamptz not null default now(),
+  unique (owner_id, name),
+  unique (id, owner_id)
+);
+
+alter table public.leads     add column if not exists company_id uuid;
+alter table public.templates add column if not exists company_id uuid;
+alter table public.templates add column if not exists tipo text;
+
+-- Dados antigos → empresa "Criapet" de cada dono
+insert into public.companies (owner_id, name, demo_url, position)
+select o.owner_id, 'Criapet', coalesce(s.demo_url, 'https://demonstracao.criapet.app/'), 0
+from (select owner_id from public.leads where company_id is null
+      union select owner_id from public.templates where company_id is null) o
+left join public.settings s on s.owner_id = o.owner_id
+on conflict (owner_id, name) do nothing;
+
+update public.leads l set company_id = c.id
+  from public.companies c where l.company_id is null and c.owner_id = l.owner_id and c.name = 'Criapet';
+update public.templates t set company_id = c.id
+  from public.companies c where t.company_id is null and c.owner_id = t.owner_id and c.name = 'Criapet';
+
+alter table public.leads     alter column company_id set not null;
+alter table public.templates alter column company_id set not null;
+
+-- A empresa precisa ser do mesmo dono (chave composta), e lead/modelo são únicos dentro da empresa
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'leads_company_fk') then
+    alter table public.leads add constraint leads_company_fk
+      foreign key (company_id, owner_id) references public.companies (id, owner_id) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'templates_company_fk') then
+    alter table public.templates add constraint templates_company_fk
+      foreign key (company_id, owner_id) references public.companies (id, owner_id) on delete cascade;
+  end if;
+  alter table public.leads drop constraint if exists leads_owner_id_key_key;
+  if not exists (select 1 from pg_constraint where conname = 'leads_owner_company_key') then
+    alter table public.leads add constraint leads_owner_company_key unique (owner_id, company_id, key);
+  end if;
+  alter table public.templates drop constraint if exists templates_owner_id_name_key;
+  if not exists (select 1 from pg_constraint where conname = 'templates_owner_company_name') then
+    alter table public.templates add constraint templates_owner_company_name unique (owner_id, company_id, name);
+  end if;
+end $$;
+
+create index if not exists leads_company_idx on public.leads (company_id);
+
+alter table public.companies enable row level security;
+drop policy if exists "own companies" on public.companies;
+create policy "own companies" on public.companies for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+revoke all on public.companies from anon;
+grant select, insert, update, delete on public.companies to authenticated;
+
+-- Marca que as empresas padrão (Criapet, Dinâmica Sistemas) já foram criadas para o usuário
+alter table public.settings add column if not exists companies_seeded boolean not null default false;

@@ -9,6 +9,9 @@ describe("leads utils", () => {
   it("leadKey prefers instagram, lowercased and trimmed", () => {
     expect(leadKey({ instagram: " @Foo ", nome: "X" })).toBe("@foo");
     expect(leadKey({ instagram: "", nome: "Canil A" })).toBe("canil a");
+    // a site/whatsapp link is not an identity: two shops with "api.whatsapp.com" must not merge
+    expect(leadKey({ instagram: "api.whatsapp.com", nome: "Flores de Mariana" })).toBe("flores de mariana");
+    expect(leadKey({ instagram: "pisocenter.com", nome: "Pisocenter Erechim" })).toBe("pisocenter erechim");
   });
 
   it("phones splits on / ; , ou and strips country code", () => {
@@ -29,6 +32,7 @@ describe("leads utils", () => {
     expect(tipoTxt({ tipo: "Gatil" })).toBe("gatil");
     expect(tipoTxt({ tipo: "Canil e Gatil" })).toBe("criatório");
     expect(tipoTxt({ tipo: "Canil" })).toBe("canil");
+    expect(tipoTxt({ tipo: "Loja/varejo" })).toBe("loja/varejo");
   });
 
   it("seguidoresNum parses mil / mi", () => {

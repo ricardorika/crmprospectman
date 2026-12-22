@@ -1,14 +1,16 @@
 import { db } from "./supabase";
-import { DEFAULT_TEMPLATES, DEFAULT_DEMO } from "../lib/messages";
+import { DEFAULT_DEMO } from "../lib/messages";
+import { DEFAULT_COMPANIES } from "../lib/companies";
 import { dedupeByKey, type LeadPatch } from "../lib/importing";
-import type { Lead, LeadInput, Settings, Template } from "../lib/types";
+import type { Company, Lead, LeadInput, Settings, Template } from "../lib/types";
 
 const LEAD_INPUT_COLS: (keyof LeadInput)[] = [
   "key", "nome", "instagram", "tipo", "racas", "local", "whatsapp", "seguidores", "fonte", "observacoes",
 ];
 const LEAD_COLS =
-  "id,key,nome,instagram,tipo,racas,local,whatsapp,seguidores,fonte,observacoes,status,status_at,contacted_at,template_used,note,created_at";
-const TPL_COLS = "id,name,body,active,position";
+  "id,key,nome,instagram,tipo,racas,local,whatsapp,seguidores,fonte,observacoes,company_id,status,status_at,contacted_at,template_used,note,created_at";
+const TPL_COLS = "id,name,body,active,position,company_id,tipo";
+const COMPANY_COLS = "id,name,demo_url,position";
 const SETTINGS_COLS = "demo_url,use_web,auto_mark,auto_rotate,current_template";
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -26,27 +28,30 @@ async function uid(): Promise<string> {
   return data.user.id;
 }
 
-export async function fetchAll(): Promise<{ leads: Lead[]; templates: Template[]; settings: Settings }> {
+export interface AllData { leads: Lead[]; templates: Template[]; companies: Company[]; settings: Settings }
+
+export async function fetchAll(): Promise<AllData> {
   const leads: Lead[] = [];
   for (let from = 0; ; from += 1000) {
-    const page = check(await db().from("leads").select(LEAD_COLS).order("nome").range(from, from + 999)) as Lead[];
+    const page = check(await db().from("leads").select(LEAD_COLS).order("nome").order("id").range(from, from + 999)) as Lead[];
     leads.push(...page);
     if (page.length < 1000) break;
   }
   const templates = check(await db().from("templates").select(TPL_COLS).order("position")) as Template[];
+  const companies = check(await db().from("companies").select(COMPANY_COLS).order("position").order("name")) as Company[];
   const s = check(await db().from("settings").select(SETTINGS_COLS).maybeSingle()) as Settings | null;
-  return { leads, templates, settings: s ?? DEFAULT_SETTINGS };
+  return { leads, templates, companies, settings: s ?? DEFAULT_SETTINGS };
 }
 
-/** Upsert on (owner_id,key) sending only CSV columns, so status/note/history are never overwritten. */
-export async function upsertLeads(rows: LeadInput[], existingKeys: Set<string>): Promise<{ inserted: number; updated: number }> {
+/** Upsert on (owner_id,company_id,key) sending only CSV columns, so status/note/history are never overwritten. */
+export async function upsertLeads(rows: LeadInput[], companyId: string, existingKeys: Set<string>): Promise<{ inserted: number; updated: number }> {
   const owner_id = await uid();
   const clean = dedupeByKey(rows);
   for (let i = 0; i < clean.length; i += 500) {
     const chunk = clean.slice(i, i + 500).map((r) => ({
-      owner_id, ...Object.fromEntries(LEAD_INPUT_COLS.map((c) => [c, r[c] ?? ""])),
+      owner_id, company_id: companyId, ...Object.fromEntries(LEAD_INPUT_COLS.map((c) => [c, r[c] ?? ""])),
     }));
-    check(await db().from("leads").upsert(chunk, { onConflict: "owner_id,key" }));
+    check(await db().from("leads").upsert(chunk, { onConflict: "owner_id,company_id,key" }));
   }
   const updated = clean.filter((r) => existingKeys.has(r.key)).length;
   return { inserted: clean.length - updated, updated };
@@ -72,15 +77,26 @@ export async function saveTemplate(t: Partial<Template> & { name: string }): Pro
   return check(await db().from("templates").insert(t).select(TPL_COLS).single()) as Template;
 }
 
-/** Insert or update by name (used by "Restaurar padrões" and legacy import). */
-export async function upsertTemplatesByName(ts: { name: string; body: string; active?: boolean; position?: number }[]): Promise<void> {
+/** Insert or update by name within a company (used by "Restaurar padrões" and legacy import). */
+export async function upsertTemplatesByName(
+  companyId: string,
+  ts: { name: string; body: string; active?: boolean; position?: number; tipo?: string | null }[],
+): Promise<void> {
   if (!ts.length) return;
   const owner_id = await uid();
-  check(await db().from("templates").upsert(ts.map((t) => ({ owner_id, ...t })), { onConflict: "owner_id,name" }));
+  check(await db().from("templates").upsert(ts.map((t) => ({ owner_id, company_id: companyId, ...t })), { onConflict: "owner_id,company_id,name" }));
 }
 
 export async function deleteTemplate(id: string): Promise<void> {
   check(await db().from("templates").delete().eq("id", id));
+}
+
+export async function saveCompany(c: Partial<Company> & { name: string }): Promise<Company> {
+  if (c.id) {
+    const { id, ...rest } = c;
+    return check(await db().from("companies").update(rest).eq("id", id).select(COMPANY_COLS).single()) as Company;
+  }
+  return check(await db().from("companies").insert(c).select(COMPANY_COLS).single()) as Company;
 }
 
 export async function saveSettings(p: Partial<Settings>): Promise<void> {
@@ -88,17 +104,30 @@ export async function saveSettings(p: Partial<Settings>): Promise<void> {
   check(await db().from("settings").upsert({ owner_id, ...p }, { onConflict: "owner_id" }));
 }
 
-/** First login only: create settings row and default templates. Safe to call repeatedly / concurrently. */
+/**
+ * Creates the settings row and, once per user, the default companies (Criapet, Dinâmica Sistemas).
+ * A company only gets default templates while it has none. Safe to call on every login / concurrently.
+ */
 export async function ensureDefaults(): Promise<void> {
   const owner_id = await uid();
-  const s = check(await db().from("settings").select("owner_id").maybeSingle());
-  if (s) return;
   check(await db().from("settings").upsert({ owner_id }, { onConflict: "owner_id", ignoreDuplicates: true }));
-  const { count } = await db().from("templates").select("id", { count: "exact", head: true });
-  if (!count) {
+  const s = check(await db().from("settings").select("companies_seeded").maybeSingle()) as { companies_seeded: boolean } | null;
+  if (s?.companies_seeded) return;
+
+  check(await db().from("companies").upsert(
+    DEFAULT_COMPANIES.map((c, i) => ({ owner_id, name: c.name, demo_url: c.demo_url, position: i })),
+    { onConflict: "owner_id,name", ignoreDuplicates: true },
+  ));
+  const companies = check(await db().from("companies").select("id,name")) as { id: string; name: string }[];
+  const tpls = check(await db().from("templates").select("company_id")) as { company_id: string }[];
+  const withTemplates = new Set(tpls.map((t) => t.company_id));
+  for (const def of DEFAULT_COMPANIES) {
+    const c = companies.find((x) => x.name === def.name);
+    if (!c || withTemplates.has(c.id)) continue;
     check(await db().from("templates").upsert(
-      DEFAULT_TEMPLATES.map((t, i) => ({ owner_id, name: t.name, body: t.body, active: true, position: i })),
-      { onConflict: "owner_id,name", ignoreDuplicates: true },
+      def.templates.map((t, i) => ({ owner_id, company_id: c.id, name: t.name, body: t.body, tipo: t.tipo, active: true, position: i })),
+      { onConflict: "owner_id,company_id,name", ignoreDuplicates: true },
     ));
   }
+  check(await db().from("settings").update({ companies_seeded: true }).eq("owner_id", owner_id));
 }

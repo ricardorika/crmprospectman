@@ -1,11 +1,22 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as api from "./api";
 import { pickTemplate } from "../lib/messages";
-import type { Lead, Settings, Status, Template } from "../lib/types";
+import type { Company, Lead, Settings, Status, Template } from "../lib/types";
+
+export const ALL = "all";
+const LS_KEY = "pm_company";
 
 export interface DataCtx {
   leads: Lead[];
   templates: Template[];
+  companies: Company[];
+  /** Selected company id, or ALL. */
+  companyId: string;
+  setCompanyId(id: string): void;
+  /** Leads of the selected company (all when ALL). */
+  scopedLeads: Lead[];
+  companyById(id: string | null | undefined): Company | undefined;
+  saveCompany(c: Partial<Company> & { name: string }): Promise<Company | null>;
   settings: Settings;
   loading: boolean;
   error: string | null;
@@ -32,6 +43,9 @@ export function DataProvider({ children, onError }: { children: ReactNode; onErr
   const [leads, setLeads] = useState<Lead[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [settings, setSettings] = useState<Settings>(api.DEFAULT_SETTINGS);
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [companyId, setCompanyIdState] = useState<string>(() => localStorage.getItem(LS_KEY) || ALL);
+  const setCompanyId = useCallback((id: string) => { setCompanyIdState(id); localStorage.setItem(LS_KEY, id); }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef({ leads, templates, settings });
@@ -40,7 +54,9 @@ export function DataProvider({ children, onError }: { children: ReactNode; onErr
   const reload = useCallback(async () => {
     try {
       const d = await api.fetchAll();
-      setLeads(d.leads); setTemplates(d.templates); setSettings(d.settings); setError(null);
+      setLeads(d.leads); setTemplates(d.templates); setCompanies(d.companies); setSettings(d.settings); setError(null);
+      // forget a selection that no longer exists
+      setCompanyIdState((cur) => (cur === ALL || d.companies.some((c) => c.id === cur) ? cur : ALL));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -99,9 +115,24 @@ export function DataProvider({ children, onError }: { children: ReactNode; onErr
     try { await api.deleteTemplate(id); } catch { setTemplates(prev); onError("Erro ao excluir modelo"); }
   }, [onError]);
 
+  const saveCompany = useCallback(async (c: Partial<Company> & { name: string }) => {
+    try {
+      const saved = await api.saveCompany(c);
+      setCompanies((cs) => (c.id ? cs.map((x) => (x.id === saved.id ? saved : x)) : [...cs, saved]));
+      return saved;
+    } catch (e) {
+      onError(/duplicate|unique/i.test((e as Error).message) ? "Já existe uma empresa com esse nome" : "Erro ao salvar empresa");
+      return null;
+    }
+  }, [onError]);
+
+  const scopedLeads = useMemo(() => (companyId === ALL ? leads : leads.filter((l) => l.company_id === companyId)), [leads, companyId]);
+  const companyById = useCallback((id: string | null | undefined) => companies.find((c) => c.id === id), [companies]);
+
   const value = useMemo<DataCtx>(() => ({
+    companies, companyId, setCompanyId, scopedLeads, companyById, saveCompany,
     leads, templates, settings, loading, error, reload, setStatus, setNote, markTemplateUsed, updateSettings, saveTemplate, deleteTemplate,
-  }), [leads, templates, settings, loading, error, reload, setStatus, setNote, markTemplateUsed, updateSettings, saveTemplate, deleteTemplate]);
+  }), [companies, companyId, setCompanyId, scopedLeads, companyById, saveCompany, leads, templates, settings, loading, error, reload, setStatus, setNote, markTemplateUsed, updateSettings, saveTemplate, deleteTemplate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

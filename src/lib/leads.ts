@@ -6,8 +6,11 @@ export const DDD_UF: Record<number, string> = {11:"SP",12:"SP",13:"SP",14:"SP",1
 
 export interface Phone { label: string; digits: string; full: string }
 
-export const leadKey = (l: { instagram: string; nome: string }): string =>
-  (l.instagram || l.nome || "").toLowerCase().trim();
+/** Identity of a lead: its @handle when it has one, otherwise its name (sites/links are not unique). */
+export function leadKey(l: { instagram: string; nome: string }): string {
+  const ig = (l.instagram || "").trim();
+  return (ig.startsWith("@") ? ig : l.nome || "").toLowerCase().trim();
+}
 
 export function phones(l: { whatsapp: string }): Phone[] {
   return (l.whatsapp || "")
@@ -35,7 +38,10 @@ export function tipoCls(l: { tipo: string }): "canil" | "gatil" | "ambos" {
   return t.includes("canil") && t.includes("gatil") ? "ambos" : t.includes("gatil") ? "gatil" : "canil";
 }
 
+export const isPet = (l: { tipo: string }) => /canil|gatil/i.test(l.tipo || "");
+
 export function tipoTxt(l: { tipo: string }): string {
+  if (!isPet(l)) return (l.tipo || "").trim().toLowerCase();
   return { ambos: "criatório", gatil: "gatil", canil: "canil" }[tipoCls(l)];
 }
 

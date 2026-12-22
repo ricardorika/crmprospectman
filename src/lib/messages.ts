@@ -21,6 +21,7 @@ export function fill(body: string, l: Lead, demo: string): string {
     .replace(/\{nome\}/g, (l.nome || "").trim())
     .replace(/\{tipo\}/g, tipoTxt(l))
     .replace(/\{raca\}/g, raca)
+    .replace(/\{ramo\}/g, r || (l.tipo || "").trim())
     .replace(/\{cidade\}/g, (l.local || "").trim())
     .replace(/\{instagram\}/g, (l.instagram || "").trim())
     .replace(/\{demo\}/g, demo);
@@ -28,11 +29,20 @@ export function fill(body: string, l: Lead, demo: string): string {
 
 const byPos = (a: Template, b: Template) => a.position - b.position;
 
+const norm = (s: string | null) => (s || "").trim().toLowerCase();
+
+/**
+ * Template for a lead: only templates of the lead's company; among them those made for the lead's tipo,
+ * else the general ones (empty tipo), else any. A pool of general templates rotates exactly like the old site.
+ */
 export function pickTemplate(l: Lead, templates: Template[], s: Settings): Template | undefined {
-  if (!templates.length) return undefined;
-  const sorted = [...templates].sort(byPos);
-  const used = l.template_used && sorted.find((t) => t.name === l.template_used);
+  const own = templates.filter((t) => t.company_id === l.company_id);
+  if (!own.length) return undefined;
+  const used = l.template_used && own.find((t) => t.name === l.template_used);
   if (used) return used;
+  const forTipo = own.filter((t) => t.tipo && norm(t.tipo) === norm(l.tipo));
+  const general = own.filter((t) => !t.tipo);
+  const sorted = [...(forTipo.length ? forTipo : general.length ? general : own)].sort(byPos);
   if (!s.auto_rotate) return sorted.find((t) => t.name === s.current_template) ?? sorted[0];
   const act = sorted.filter((t) => t.active);
   const pool = act.length ? act : sorted;
