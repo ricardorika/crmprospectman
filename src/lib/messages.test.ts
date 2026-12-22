@@ -1,0 +1,78 @@
+import { describe, it, expect } from "vitest";
+import { spin, fill, pickTemplate, waUrl, DEFAULT_TEMPLATES, DEFAULT_DEMO } from "./messages";
+import type { Lead, Settings, Template } from "./types";
+
+const lead = (p: Partial<Lead> = {}): Lead => ({
+  id: "1", key: "@canil_rei_dos_presascanarios", nome: "Canil Rei", instagram: "@canil_rei_dos_presascanarios",
+  tipo: "Canil", racas: "Presa Canário", local: "DDD 11", whatsapp: "(11) 94035-5398", seguidores: "110 mil",
+  fonte: "", observacoes: "", status: "novo", status_at: null, contacted_at: null, template_used: null, note: "",
+  created_at: "", ...p,
+});
+const tpl = (name: string, position: number, active = true): Template => ({ id: name, name, body: name + " {nome}", active, position });
+const settings = (p: Partial<Settings> = {}): Settings => ({
+  demo_url: DEFAULT_DEMO, use_web: false, auto_mark: true, auto_rotate: true, current_template: null, ...p,
+});
+
+describe("spin", () => {
+  it("is identical to the old site for the same seed", () => {
+    expect(spin("[Olá|Oi|Opa], {nome}! [Tudo bem?|Tudo certo?]", "@canil_rei_dos_presascanarios"))
+      .toBe("Olá, {nome}! Tudo certo?");
+  });
+});
+
+describe("fill", () => {
+  it("replaces all placeholders", () => {
+    const out = fill("{nome}|{tipo}|{raca}|{cidade}|{instagram}|{demo}", lead(), "https://d/");
+    expect(out).toBe("Canil Rei|canil|Presa Canário|DDD 11|@canil_rei_dos_presascanarios|https://d/");
+  });
+  it("uses 'seus filhotes' for empty or 'várias' breeds", () => {
+    expect(fill("{raca}", lead({ racas: "" }), "")).toBe("seus filhotes");
+    expect(fill("{raca}", lead({ racas: "Várias raças" }), "")).toBe("seus filhotes");
+  });
+});
+
+describe("pickTemplate", () => {
+  const ts = [tpl("C", 2), tpl("A", 0), tpl("B", 1)];
+  it("keeps the template already used", () => {
+    expect(pickTemplate(lead({ template_used: "B" }), ts, settings())?.name).toBe("B");
+  });
+  it("falls back to rotation when the used template was deleted", () => {
+    expect(pickTemplate(lead({ template_used: "Gone" }), ts, settings())?.name).toBe("A");
+  });
+  it("rotates by hash(key+'|m') among active templates ordered by position", () => {
+    expect(pickTemplate(lead(), ts, settings())?.name).toBe("A"); // index 0 of 3
+  });
+  it("uses current_template when rotation is off", () => {
+    expect(pickTemplate(lead(), ts, settings({ auto_rotate: false, current_template: "C" }))?.name).toBe("C");
+  });
+  it("rotates among all when none active", () => {
+    const off = ts.map((t) => ({ ...t, active: false }));
+    expect(pickTemplate(lead(), off, settings())?.name).toBe("A");
+  });
+  it("returns undefined with no templates", () => {
+    expect(pickTemplate(lead(), [], settings())).toBeUndefined();
+  });
+});
+
+describe("waUrl", () => {
+  it("builds wa.me and web links", () => {
+    expect(waUrl("5511999", "a b", false)).toBe("https://wa.me/5511999?text=a%20b");
+    expect(waUrl("5511999", "a b", true)).toBe("https://web.whatsapp.com/send?phone=5511999&text=a%20b");
+  });
+});
+
+describe("golden: same output as the old site", () => {
+  it("fills 'Foco no comprador' identically", async () => {
+    const golden = (await import("./__golden__.json")).default as { text: string };
+    const body = DEFAULT_TEMPLATES.find((t) => t.name === "Foco no comprador")!.body;
+    const l = lead({ key: "@canilfilhotespet", nome: "Canil Filhotes Pet RS", instagram: "@canilfilhotespet",
+      racas: "Várias raças", local: "São Leopoldo/RS" });
+    expect(fill(body, l, DEFAULT_DEMO)).toBe(golden.text);
+  });
+});
+
+describe("defaults", () => {
+  it("ships the 3 old templates in order", () => {
+    expect(DEFAULT_TEMPLATES.map((t) => t.name)).toEqual(["Apresentação + teste", "Curta (pergunta)", "Foco no comprador"]);
+  });
+});
