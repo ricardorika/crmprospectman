@@ -4,7 +4,7 @@ import { Download } from "lucide-react";
 import { useData } from "../data/DataProvider";
 import { useToast } from "../components/Toast";
 import { LeadCard } from "../components/LeadCard";
-import { seguidoresNum, tipoCls, uf, type Phone } from "../lib/leads";
+import { seguidoresNum, uf, type Phone } from "../lib/leads";
 import { fill, pickTemplate, waUrl } from "../lib/messages";
 import { leadsToCSV } from "../lib/csv";
 import { STATUSES, STATUS_LABEL, type Lead, type Status } from "../lib/types";
@@ -21,11 +21,12 @@ export function Leads() {
   const [ord, setOrd] = useState<Ord>("nome");
 
   const ufs = useMemo(() => [...new Set(leads.map(uf).filter(Boolean))].sort(), [leads]);
+  const tipos = useMemo(() => [...new Set(leads.map((l) => l.tipo.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")), [leads]);
 
   const list = useMemo(() => {
     const qq = q.trim().toLowerCase();
     const r = leads.filter((l) => {
-      if (fTipo && tipoCls(l) !== fTipo) return false;
+      if (fTipo && l.tipo !== fTipo) return false;
       if (fUF && uf(l) !== fUF) return false;
       if (fStatus && l.status !== fStatus) return false;
       if (qq && ![l.nome, l.instagram, l.tipo, l.racas, l.local, l.whatsapp, l.observacoes, l.note].join(" ").toLowerCase().includes(qq)) return false;
@@ -58,7 +59,7 @@ export function Leads() {
     const blob = new Blob([leadsToCSV(list)], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `Leads Criapet ${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `Leads ProspectMan ${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -66,15 +67,15 @@ export function Leads() {
   return (
     <div className="page">
       <div className="page-head">
-        <div><h1>Leads</h1><p>Canis e gatis para prospectar pelo WhatsApp.</p></div>
+        <div><h1>Leads</h1><p>Contatos para prospectar pelo WhatsApp.</p></div>
         <div className="actions"><button onClick={exportCSV} disabled={!list.length}><Download size={16} /> Exportar CSV</button></div>
       </div>
 
       <div className="panel">
         <div className="toolbar">
-          <input type="search" placeholder="Buscar por nome, @, raça, cidade, anotação…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder="Buscar por nome, @, cidade, anotação…" value={q} onChange={(e) => setQ(e.target.value)} />
           <select value={fTipo} onChange={(e) => setFTipo(e.target.value)} aria-label="Tipo">
-            <option value="">Canis e gatis</option><option value="canil">Só canis</option><option value="gatil">Só gatis</option><option value="ambos">Canil e gatil</option>
+            <option value="">Todos os tipos</option>{tipos.map((t) => <option key={t}>{t}</option>)}
           </select>
           <select value={fUF} onChange={(e) => setFUF(e.target.value)} aria-label="Estado">
             <option value="">Todos os estados</option>{ufs.map((u) => <option key={u}>{u}</option>)}

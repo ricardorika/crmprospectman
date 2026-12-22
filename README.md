@@ -1,4 +1,6 @@
-# CRM Criapet — Prospecção de canis e gatis
+# CRM ProspectMan — Dinâmica Sistemas
+
+CRM de prospecção da Dinâmica Sistemas para todos os ramos que a empresa contata (ex.: Criapet para canis e gatis).
 
 App web (React + Vite) com dados no **Supabase** e hospedagem na **Vercel**.
 Menus: Dashboard, Leads, Mensagens, Importar e Configurações.

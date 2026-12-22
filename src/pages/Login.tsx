@@ -31,7 +31,7 @@ export function Login() {
   return (
     <div className="center-screen">
       <div className="auth-card">
-        <div className="brand"><img src="/favicon.svg" alt="" /><div>Prospecção <span>Criapet</span><small>CRM de canis e gatis</small></div></div>
+        <div className="brand"><img src="/favicon.svg" alt="" /><div>CRM <span>ProspectMan</span><small>Dinâmica Sistemas</small></div></div>
         <form onSubmit={submit}>
           <input type="email" placeholder="E-mail" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
           <input type="password" placeholder="Senha" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} />

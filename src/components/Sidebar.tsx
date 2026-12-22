@@ -11,7 +11,7 @@ export const NAV = [
 ];
 
 export function Brand() {
-  return <div className="brand"><img src="/favicon.svg" alt="" /><div>Prospecção <span>Criapet</span><small>CRM</small></div></div>;
+  return <div className="brand"><img src="/favicon.svg" alt="" /><div>CRM <span>ProspectMan</span><small>Dinâmica Sistemas</small></div></div>;
 }
 
 export function Sidebar({ email, open, onNavigate }: { email: string; open: boolean; onNavigate(): void }) {

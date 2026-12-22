@@ -95,7 +95,7 @@ export function Importar() {
       <div className="grid-2">
         <div className="panel">
           <h2>1. Importar leads (CSV)</h2>
-          <p className="hint">Mesmo formato da planilha <code>Leads CriaPet 238.csv</code> (separado por <code>;</code> ou <code>,</code>, com a coluna <b>Nome</b>). Leads repetidos são reconhecidos pelo @ do Instagram (ou pelo nome): os dados são atualizados e o status e as anotações ficam como estão.</p>
+          <p className="hint">Mesmo formato da planilha de leads (ex.: <code>Leads CriaPet 238.csv</code>), separado por <code>;</code> ou <code>,</code>, com a coluna <b>Nome</b>. Leads repetidos são reconhecidos pelo @ do Instagram (ou pelo nome): os dados são atualizados e o status e as anotações ficam como estão.</p>
           <label className="file-drop" style={{ marginTop: 12 }}>
             <FileSpreadsheet size={28} />
             <span>{busy ? "Importando…" : "Clique para escolher o arquivo .csv"}</span>
