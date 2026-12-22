@@ -4,14 +4,14 @@ import { ALL, useData } from "../data/DataProvider";
 import { useToast } from "../components/Toast";
 import * as api from "../data/api";
 import { fill, pickTemplate } from "../lib/messages";
-import { DEFAULT_COMPANIES } from "../lib/companies";
+import { defaultFor } from "../lib/companies";
 import { templatePerformance } from "../lib/stats";
 import type { Template } from "../lib/types";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export function Mensagens() {
-  const { leads, templates, settings, companies, companyId, setCompanyId, companyById, saveTemplate, deleteTemplate, updateSettings, reload } = useData();
+  const { leads, templates, settings, companies, companyId, setCompanyId, companyById, saveTemplate, deleteTemplate, updateSettings, reload, saveCompany } = useData();
   const toast = useToast();
   // Templates belong to one company: with "Todas" selected, edit the first one.
   const cid = companyId === ALL ? companies[0]?.id ?? "" : companyId;
@@ -73,15 +73,18 @@ export function Mensagens() {
     setSelId(null);
   }
 
-  const defaults = DEFAULT_COMPANIES.find((c) => c.name === company?.name);
+  const defaults = defaultFor(company?.name);
   async function restore() {
-    if (!defaults || !confirm(`Restaurar os modelos padrão da ${company?.name}? Seus modelos extras continuam.`)) return;
+    if (!defaults || !company) return;
+    if (own.length && !confirm(`Restaurar os modelos padrão da ${company.name}? Seus modelos extras continuam.`)) return;
     flush();
     try {
       const byName = new Set(own.map((t) => t.name));
       let pos = Math.max(-1, ...own.map((t) => t.position));
       await api.upsertTemplatesByName(cid, defaults.templates.filter((d) => byName.has(d.name)).map((d) => ({ name: d.name, body: d.body, tipo: d.tipo, active: true })));
       await api.upsertTemplatesByName(cid, defaults.templates.filter((d) => !byName.has(d.name)).map((d) => ({ name: d.name, body: d.body, tipo: d.tipo, active: true, position: ++pos })));
+      // Empresa criada à mão, sem link: usa o site padrão no {demo}
+      if (!company.demo_url.trim()) await saveCompany({ id: company.id, name: company.name, demo_url: defaults.demo_url });
       await reload();
       setSelId(null);
       toast("Modelos padrão restaurados");
@@ -112,7 +115,7 @@ export function Mensagens() {
           <select value={cid} onChange={(e) => switchCompany(e.target.value)} aria-label="Empresa">
             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          {defaults && <button onClick={restore}><RotateCcw size={16} /> Restaurar padrões</button>}
+          {defaults && <button onClick={restore}><RotateCcw size={16} /> {own.length ? "Restaurar padrões" : "Carregar modelos prontos"}</button>}
           <button className="btn-brand" onClick={create}><Plus size={16} /> Novo modelo</button>
         </div>
       </div>

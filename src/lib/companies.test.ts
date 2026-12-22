@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_COMPANIES } from "./companies";
+import { DEFAULT_COMPANIES, defaultFor } from "./companies";
 import { fill, spin } from "./messages";
 import type { Lead } from "./types";
 
@@ -48,5 +48,29 @@ describe("default companies", () => {
     const atacado = dinamica.templates.find((t) => t.tipo === "Atacado/distribuidora")!.body;
     expect(atacado).toMatch(/pedido/i);
     expect(atacado).toMatch(/orçamento/i);
+  });
+
+  it("me responde AI: restaurant templates about iFood reviews, clean fill, link to the site", () => {
+    const mr = DEFAULT_COMPANIES.find((c) => c.name === "me responde AI")!;
+    expect(mr.demo_url).toBe("https://www.merespondeai.com.br/");
+    expect(mr.templates.length).toBeGreaterThanOrEqual(3);
+    const lead = { key: "r", nome: "Restaurante Teste", tipo: "Restaurante", racas: "", local: "Erechim", instagram: "" } as Lead;
+    for (const t of mr.templates) {
+      const out = fill(spin(t.body, "z"), lead, mr.demo_url);
+      expect(out, t.name).not.toMatch(/[{}[\]|]/);
+      expect(out, t.name).toMatch(/iFood/);
+      expect(out, t.name).toContain("me responde AI");
+      expect(out, t.name).toContain("https://www.merespondeai.com.br/");
+      expect(out, t.name).toContain("Restaurante Teste");
+    }
+  });
+
+  it("defaultFor matches a company the user typed with other spacing/case/accents", () => {
+    expect(defaultFor("merespondeAI")?.name).toBe("me responde AI");
+    expect(defaultFor(" Me Responde AI ")?.name).toBe("me responde AI");
+    expect(defaultFor("dinamica sistemas")?.name).toBe("Dinâmica Sistemas");
+    expect(defaultFor("Criapet")?.name).toBe("Criapet");
+    expect(defaultFor("Outra empresa")).toBeUndefined();
+    expect(defaultFor(undefined)).toBeUndefined();
   });
 });

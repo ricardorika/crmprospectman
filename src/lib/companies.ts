@@ -100,6 +100,52 @@ Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente ajuda|Ajudamos] 
   },
 ];
 
+// me responde AI (https://www.merespondeai.com.br/): IA que responde avaliações do iFood. Público: restaurantes.
+// Só fatos do site: parceiro oficial homologado pelo iFood, conecta em ~2 min com o CNPJ, você aprova antes de
+// publicar (ou modo automático; casos sensíveis esperam revisão), painel com nota média e temas de reclamação,
+// R$ 29,90/mês por loja sem fidelidade, 3 simulações grátis sem cartão.
+const MERESPONDE: DefaultTemplate[] = [
+  {
+    name: "Apresentação + simulação grátis",
+    tipo: null,
+    body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
+
+Sou o Ricardo e trabalho com o me responde AI. [Pra quem vende pelo iFood|Se vocês vendem pelo iFood], tenho uma coisa que pode ajudar.
+
+[Quem vai pedir também lê as avaliações,|Avaliação sem resposta pesa na hora do cliente escolher,] e na correria do dia a dia responder uma por uma acaba ficando pra depois.
+
+O me responde AI lê cada avaliação do iFood e escreve uma resposta personalizada com IA. Você aprova antes de publicar, ou deixa os casos simples irem sozinhos. Os sensíveis sempre esperam a sua revisão.
+
+É parceiro oficial homologado pelo iFood e conecta em uns 2 minutos, só com o CNPJ.
+
+[Dá pra testar com 3 simulações grátis, sem cartão:|São 3 simulações grátis, sem cartão:] {demo}`,
+  },
+  {
+    name: "Curta (pergunta)",
+    tipo: null,
+    body: `[Oi|Olá], {nome}! Tudo bem? Sou o Ricardo, do me responde AI.
+
+[Uma pergunta rápida:|Pergunta rápida:] vocês conseguem responder todas as avaliações do iFood?
+
+A gente usa IA pra responder cada avaliação de forma personalizada, com a sua aprovação antes de publicar. Parceiro oficial do iFood, R$ 29,90 por mês por loja, sem fidelidade.
+
+[Se quiser ver como fica com as avaliações de vocês,|Pra ver como ficaria aí,] são 3 simulações grátis, sem cartão: {demo}`,
+  },
+  {
+    name: "Reclamações repetidas",
+    tipo: null,
+    body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
+
+Sou o Ricardo e trabalho com o me responde AI. [A mesma reclamação aparece de novo no iFood?|Sabe aquela reclamação que se repete no iFood?] Atraso na entrega, item faltando, qualidade da comida...
+
+O me responde AI responde cada avaliação com IA (você aprova antes) e ainda mostra num painel a nota média e os assuntos que mais aparecem: o que investigar e o que está indo bem.
+
+Você cuida da operação, a IA ajuda na resposta.
+
+[Topa testar?|Quer ver funcionando?] São 3 simulações grátis, sem cartão: {demo}`,
+  },
+];
+
 export const DEFAULT_COMPANIES: DefaultCompany[] = [
   {
     name: "Criapet",
@@ -107,4 +153,14 @@ export const DEFAULT_COMPANIES: DefaultCompany[] = [
     templates: DEFAULT_TEMPLATES.map((t) => ({ ...t, tipo: null })),
   },
   { name: "Dinâmica Sistemas", demo_url: SITE, templates: DINAMICA },
+  { name: "me responde AI", demo_url: "https://www.merespondeai.com.br/", templates: MERESPONDE },
 ];
+
+const normName = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Default company (ready-made templates) for a name typed any way: "merespondeAI" → "me responde AI". */
+export function defaultFor(name: string | undefined): DefaultCompany | undefined {
+  if (!name) return undefined;
+  const n = normName(name);
+  return DEFAULT_COMPANIES.find((c) => normName(c.name) === n);
+}
