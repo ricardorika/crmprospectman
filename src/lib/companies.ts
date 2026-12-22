@@ -40,6 +40,23 @@ E o suporte é de gente de verdade, aqui da região.
 [Posso te mostrar numa demonstração rápida?|Bora marcar uma demonstração rápida?] É grátis e sem compromisso: ${SITE}lojas.php`,
   },
   {
+    name: "Material de construção e elétrico",
+    tipo: "Material de construção/elétrico",
+    body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
+
+Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um sistema de gestão [feito pro dia a dia de|que atende muito bem] loja de material de construção, ferragem e elétrico.
+
+• Orçamento de obra com muitos itens, que vira venda sem digitar tudo de novo quando o cliente aprova
+• Controle de pedidos e entregas: o que foi separado, o que já saiu e o que falta entregar
+• Condicional: o material que sai pra obra e volta se não usar fica registrado, sem anotar em papel
+• Nota fiscal na hora (NF-e e NFC-e), PIX e cartão no caixa
+• Estoque atualizado a cada venda, crediário e financeiro com contas a pagar e receber
+
+E o suporte é de gente de verdade, aqui da região.
+
+[Posso te mostrar como funciona?|Topa uma demonstração rápida?] É grátis e sem compromisso, online ou aí na loja: ${SITE}lojas.php`,
+  },
+  {
     name: "Roupas e calçados",
     tipo: "Loja de roupa/calçados",
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
@@ -65,6 +82,7 @@ Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [Trabalhamos|A gente trab
 
 • Orçamento que vira pedido, e pedido que vira nota, sem digitar tudo de novo
 • Controle de pedidos dos clientes: o que está separado, faturado e entregue
+• Condicional: a mercadoria que sai pro cliente testar fica registrada até voltar ou virar nota
 • NF-e de atacado [na hora|em poucos cliques], sem abrir o site da Sefaz
 • Estoque que se atualiza sozinho, compras e financeiro com contas a pagar e receber [fechando certo|batendo certinho]
 

@@ -3,29 +3,23 @@ import { db } from "../data/supabase";
 
 const PT: Record<string, string> = {
   "Invalid login credentials": "E-mail ou senha incorretos.",
-  "User already registered": "Este e-mail já tem conta. Entre com sua senha.",
-  "Email not confirmed": "Confirme seu e-mail pelo link que enviamos e tente de novo.",
-  "Password should be at least 6 characters.": "A senha precisa ter pelo menos 6 caracteres.",
+  "Email not confirmed": "Este usuário ainda não foi confirmado no Supabase.",
 };
 const tr = (m: string) => PT[m] ?? m;
 
+// Só entrar: as contas são criadas pelo administrador no painel do Supabase (uso interno da Dinâmica).
 export function Login() {
-  const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
-  const [msg, setMsg] = useState<{ text: string; err: boolean } | null>(null);
+  const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setBusy(true); setMsg(null);
-    const auth = db().auth;
-    const { data, error } = mode === "in"
-      ? await auth.signInWithPassword({ email, password: pw })
-      : await auth.signUp({ email, password: pw });
+    setBusy(true); setErr("");
+    const { error } = await db().auth.signInWithPassword({ email, password: pw });
     setBusy(false);
-    if (error) return setMsg({ text: tr(error.message), err: true });
-    if (mode === "up" && !data.session) setMsg({ text: "Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.", err: false });
+    if (error) setErr(tr(error.message));
   }
 
   return (
@@ -34,16 +28,11 @@ export function Login() {
         <div className="brand"><img src="/favicon.svg" alt="" /><div>CRM <span>ProspectMan</span><small>Dinâmica Sistemas</small></div></div>
         <form onSubmit={submit}>
           <input type="email" placeholder="E-mail" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
-          <input type="password" placeholder="Senha" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} />
-          <div className="err" style={msg && !msg.err ? { color: "var(--s-resp)" } : undefined}>{msg?.text}</div>
-          <button className="btn-brand" disabled={busy}>{busy ? "Aguarde…" : mode === "in" ? "Entrar" : "Criar conta"}</button>
+          <input type="password" placeholder="Senha" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} />
+          <div className="err">{err}</div>
+          <button className="btn-brand" disabled={busy}>{busy ? "Aguarde…" : "Entrar"}</button>
         </form>
-        <div className="switch">
-          {mode === "in" ? "Primeira vez? " : "Já tem conta? "}
-          <button type="button" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(null); }}>
-            {mode === "in" ? "Criar conta" : "Entrar"}
-          </button>
-        </div>
+        <div className="switch">Acesso restrito à equipe da Dinâmica Sistemas.</div>
       </div>
     </div>
   );

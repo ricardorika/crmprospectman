@@ -39,13 +39,14 @@ describe("default companies", () => {
   });
 
   it("store templates (loja, roupas, peças) always mention condicional, pedidos and orçamento", () => {
-    for (const tipo of ["Loja/varejo", "Loja de roupa/calçados", "Mecânica/autoelétrica"]) {
+    for (const tipo of ["Loja/varejo", "Loja de roupa/calçados", "Mecânica/autoelétrica", "Material de construção/elétrico"]) {
       const body = dinamica.templates.find((t) => t.tipo === tipo)!.body;
       expect(body, tipo).toMatch(/condicional/i);
       expect(body, tipo).toMatch(/pedido/i);
       expect(body, tipo).toMatch(/orçamento/i);
     }
     const atacado = dinamica.templates.find((t) => t.tipo === "Atacado/distribuidora")!.body;
+    expect(atacado).toMatch(/condicional/i);
     expect(atacado).toMatch(/pedido/i);
     expect(atacado).toMatch(/orçamento/i);
   });

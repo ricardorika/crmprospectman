@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { spin, fill, pickTemplate, waUrl, DEFAULT_TEMPLATES, DEFAULT_DEMO } from "./messages";
+import { spin, fill, pickTemplate, templateFits, SEGMENTOS, waUrl, DEFAULT_TEMPLATES, DEFAULT_DEMO } from "./messages";
 import type { Lead, Settings, Template } from "./types";
 
 const lead = (p: Partial<Lead> = {}): Lead => ({
@@ -104,5 +104,41 @@ describe("golden: same output as the old site", () => {
 describe("defaults", () => {
   it("ships the 3 old templates in order", () => {
     expect(DEFAULT_TEMPLATES.map((t) => t.name)).toEqual(["Apresentação + teste", "Curta (pergunta)", "Foco no comprador"]);
+  });
+});
+
+describe("pickTemplate — segmento material de construção/elétrico", () => {
+  const SEG = "Material de construção/elétrico";
+  const ts = [
+    tpl("Loja", 0, true, { tipo: "Loja/varejo" }),
+    tpl("Construção", 1, true, { tipo: SEG }),
+    tpl("Atacado", 2, true, { tipo: "Atacado/distribuidora" }),
+    tpl("Geral", 3),
+  ];
+  it("building/electrical stores get the segment template even though their tipo is Loja/varejo", () => {
+    for (const racas of ["Materiais de construção", "Pisos/materiais de construção", "Ferragens", "Materiais elétricos e hidráulicos", "Madeireira/loja"]) {
+      expect(pickTemplate(lead({ tipo: "Loja/varejo", racas }), ts, settings())?.name, racas).toBe("Construção");
+    }
+  });
+  it("other stores keep their tipo template", () => {
+    for (const racas of ["Ótica", "Eletrodomésticos", "Informática e eletrônica", "Móveis e eletro", "Farmácia local"]) {
+      expect(pickTemplate(lead({ tipo: "Loja/varejo", racas }), ts, settings())?.name, racas).toBe("Loja");
+    }
+  });
+  it("autoelétrica is a mechanic, not an electrical store", () => {
+    const withMec = [...ts, tpl("Mecânica", 4, true, { tipo: "Mecânica/autoelétrica" })];
+    expect(pickTemplate(lead({ tipo: "Mecânica/autoelétrica", racas: "Mecânica" }), withMec, settings())?.name).toBe("Mecânica");
+    expect(pickTemplate(lead({ tipo: "Mecânica/autoelétrica", racas: "Autoelétrica" }), withMec, settings())?.name).toBe("Mecânica");
+    expect(pickTemplate(lead({ tipo: "Mecânica/autoelétrica", racas: "Autopeças/tintas automotivas" }), withMec, settings())?.name).toBe("Mecânica");
+    expect(pickTemplate(lead({ tipo: "Loja/varejo", racas: "Tintas" }), ts, settings())?.name).toBe("Construção");
+  });
+  it("without a segment template, building stores fall back to their tipo", () => {
+    expect(pickTemplate(lead({ tipo: "Loja/varejo", racas: "Ferragens" }), ts.filter((t) => t.name !== "Construção"), settings())?.name).toBe("Loja");
+  });
+  it("templateFits tells whether a template is meant for a lead", () => {
+    expect(templateFits(tpl("x", 0, true, { tipo: SEG }), lead({ tipo: "Loja/varejo", racas: "Ferragens" }))).toBe(true);
+    expect(templateFits(tpl("x", 0, true, { tipo: "loja/varejo" }), lead({ tipo: "Loja/varejo" }))).toBe(true);
+    expect(templateFits(tpl("x", 0, true, { tipo: SEG }), lead({ tipo: "Loja/varejo", racas: "Ótica" }))).toBe(false);
+    expect(SEGMENTOS.map((s) => s.nome)).toContain(SEG);
   });
 });

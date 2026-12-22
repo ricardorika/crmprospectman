@@ -3,7 +3,7 @@ import { Plus, RotateCcw, Shuffle, Trash2 } from "lucide-react";
 import { ALL, useData } from "../data/DataProvider";
 import { useToast } from "../components/Toast";
 import * as api from "../data/api";
-import { fill, pickTemplate } from "../lib/messages";
+import { fill, pickTemplate, templateFits, SEGMENTOS } from "../lib/messages";
 import { defaultFor } from "../lib/companies";
 import { templatePerformance } from "../lib/stats";
 import type { Template } from "../lib/types";
@@ -21,6 +21,8 @@ export function Mensagens() {
   const tipos = useMemo(() => {
     const set = new Set(companyLeads.map((l) => l.tipo.trim()).filter(Boolean));
     own.forEach((t) => t.tipo && set.add(t.tipo));
+    // Segmentos (ex.: material de construção/elétrico) aparecem quando algum lead da empresa se encaixa
+    for (const g of SEGMENTOS) if (companyLeads.some((l) => g.re.test(`${l.racas} ${l.tipo}`))) set.add(g.nome);
     return [...set].sort((a, b) => a.localeCompare(b, "pt-BR"));
   }, [companyLeads, own]);
 
@@ -94,7 +96,7 @@ export function Mensagens() {
   }
 
   const preview = useMemo(() => {
-    const pool = sel?.tipo ? companyLeads.filter((l) => l.tipo.trim().toLowerCase() === sel.tipo!.trim().toLowerCase()) : companyLeads;
+    const pool = sel?.tipo ? companyLeads.filter((l) => templateFits(sel, l)) : companyLeads;
     const src = pool.length ? pool : companyLeads;
     if (!src.length) return [];
     const out = [];
@@ -142,7 +144,7 @@ export function Mensagens() {
             })}
           </div>
           <p className="hint" style={{ marginTop: 12 }}>
-            Cada lead recebe um modelo feito para o tipo dele; se não houver, um de “Todos os tipos”. Um lead já contatado continua sempre com o mesmo modelo.
+            Cada lead recebe um modelo feito para o segmento dele (ex.: material de construção/elétrico, reconhecido pelo ramo), senão para o tipo dele, senão um de “Todos os tipos”. Um lead já contatado continua sempre com o mesmo modelo.
           </p>
         </div>
 
