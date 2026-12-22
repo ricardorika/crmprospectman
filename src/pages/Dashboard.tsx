@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Upload } from "lucide-react";
+import { MapPin, Upload, X } from "lucide-react";
 import { ALL, useData } from "../data/DataProvider";
-import { kpis, byStatus, byUF, contactsPerDay, templatePerformance } from "../lib/stats";
+import { kpis, byStatus, byUF, byCidade, contactsPerDay, filterPlace, templatePerformance } from "../lib/stats";
 import { STATUS_COLOR, STATUS_LABEL } from "../lib/types";
 import { HBars } from "../components/charts/HBars";
 import { DailyColumns } from "../components/charts/DailyColumns";
@@ -11,14 +11,25 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const statusName = (s: string) => STATUS_LABEL[s as keyof typeof STATUS_LABEL].replace(/^\S+\s/, "");
 
 export function Dashboard() {
-  const { scopedLeads: leads, templates, companyId, companies, companyById } = useData();
-  const scopeName = companyId === ALL ? "todas as empresas" : companyById(companyId)?.name ?? "";
+  const { scopedLeads, templates, companyId, companies, companyById } = useData();
+  const [ufSel, setUfSel] = useState("");
+  const [cidSel, setCidSel] = useState("");
+  useEffect(() => { setUfSel(""); setCidSel(""); }, [companyId]);
+  const ufOptions = useMemo(() => byUF(scopedLeads).filter((u) => u.uf !== "—"), [scopedLeads]);
+  const cidOptions = useMemo(() => byCidade(filterPlace(scopedLeads, ufSel, "")).filter((c) => c.cidade !== "—")
+    .sort((a, b) => a.cidade.localeCompare(b.cidade, "pt-BR")), [scopedLeads, ufSel]);
+  const leads = useMemo(() => filterPlace(scopedLeads, ufSel, cidSel), [scopedLeads, ufSel, cidSel]);
+  const place = [cidSel, ufSel].filter(Boolean).join("/");
+  const scopeName = (companyId === ALL ? "todas as empresas" : companyById(companyId)?.name ?? "") + (place ? ` · ${place}` : "");
   const [days, setDays] = useState(30);
   const [showTable, setShowTable] = useState(false);
 
   const k = useMemo(() => kpis(leads), [leads]);
   const st = useMemo(() => byStatus(leads), [leads]);
   const ufs = useMemo(() => byUF(leads), [leads]);
+  const cids = useMemo(() => byCidade(leads), [leads]);
+  // Uma só UF (ex.: Dinâmica, tudo RS) ou estado escolhido → o gráfico mostra cidades.
+  const showCities = !!ufSel || ufs.filter((u) => u.uf !== "—").length <= 1;
   const daily = useMemo(() => contactsPerDay(leads, days), [leads, days]);
   const perf = useMemo(
     () => {
@@ -33,7 +44,7 @@ export function Dashboard() {
   );
   const inWindow = daily.reduce((s, d) => s + d.n, 0);
 
-  if (!leads.length) {
+  if (!scopedLeads.length) {
     return (
       <div className="page">
         <div className="page-head"><div><h1>Dashboard</h1><p>Visão geral da prospecção · {scopeName}.</p></div></div>
@@ -59,6 +70,19 @@ export function Dashboard() {
       <div className="page-head">
         <div><h1>Dashboard</h1><p>Visão geral da prospecção · {scopeName}.</p></div>
         <div className="actions"><Link className="btn btn-brand" to="/leads">Ir para os leads</Link></div>
+      </div>
+
+      <div className="place-filter">
+        <MapPin size={16} className="muted" />
+        <select value={ufSel} onChange={(e) => { setUfSel(e.target.value); setCidSel(""); }} aria-label="Estado">
+          <option value="">Todos os estados</option>
+          {ufOptions.map((u) => <option key={u.uf} value={u.uf}>{u.uf} ({u.n})</option>)}
+        </select>
+        <select value={cidSel} onChange={(e) => setCidSel(e.target.value)} aria-label="Cidade">
+          <option value="">Todas as cidades</option>
+          {cidOptions.map((c) => <option key={c.cidade} value={c.cidade}>{c.cidade} ({c.n})</option>)}
+        </select>
+        {(ufSel || cidSel) && <button className="btn-sm" onClick={() => { setUfSel(""); setCidSel(""); }}><X size={14} /> Limpar</button>}
       </div>
 
       <div className="kpis">
@@ -103,16 +127,23 @@ export function Dashboard() {
           }))} />
         </div>
         <div className="panel">
-          <h2>Leads por estado <span className="muted" style={{ fontWeight: 400 }}>· top 10</span></h2>
-          <HBars rows={ufs.slice(0, 10).map((u) => ({
-            key: u.uf, label: u.uf === "—" ? "Sem estado" : u.uf, value: u.n, title: `${u.uf}: ${u.n} leads`,
-          }))} />
+          {showCities ? <>
+            <h2>Leads por cidade <span className="muted" style={{ fontWeight: 400 }}>· top 10</span></h2>
+            <HBars rows={cids.slice(0, 10).map((c) => ({
+              key: c.cidade, label: c.cidade === "—" ? "Sem cidade" : c.cidade, value: c.n, title: `${c.cidade}: ${c.n} leads`,
+            }))} />
+          </> : <>
+            <h2>Leads por estado <span className="muted" style={{ fontWeight: 400 }}>· top 10</span></h2>
+            <HBars rows={ufs.slice(0, 10).map((u) => ({
+              key: u.uf, label: u.uf === "—" ? "Sem estado" : u.uf, value: u.n, title: `${u.uf}: ${u.n} leads`,
+            }))} />
+          </>}
         </div>
       </div>
 
       <div className="panel" style={{ marginTop: 16 }}>
         <h2>Desempenho por modelo de mensagem</h2>
-        <table className="tbl">
+        <div className="tbl-wrap"><table className="tbl">
           <thead><tr><th>Modelo</th><th className="num">Enviados</th><th className="num">Respostas</th><th className="num">Taxa</th><th style={{ width: "30%" }} /></tr></thead>
           <tbody>
             {perf.map((p) => (
@@ -125,7 +156,7 @@ export function Dashboard() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         <p className="hint" style={{ marginTop: 10 }}>Resposta = leads em “Respondeu” ou “Interessado”. Leads ainda não contatados não entram na conta.</p>
       </div>
     </div>

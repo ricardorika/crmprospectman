@@ -1,4 +1,4 @@
-import { uf } from "./leads";
+import { cidade, uf } from "./leads";
 import { STATUSES, type Lead, type Status, type Template } from "./types";
 
 const answered = (s: Status) => s === "respondeu" || s === "interessado";
@@ -57,4 +57,21 @@ export function templatePerformance(leads: Lead[], templates: Template[]) {
     }
     return { name: t.name, enviados, respostas, taxa: enviados ? respostas / enviados : 0 };
   });
+}
+
+export function byCidade(leads: Lead[]): { cidade: string; n: number }[] {
+  const m = new Map<string, { cidade: string; n: number }>();
+  for (const l of leads) {
+    const c = cidade(l) || "—";
+    const k = c.toLowerCase();
+    const e = m.get(k);
+    if (e) e.n++; else m.set(k, { cidade: c, n: 1 });
+  }
+  return [...m.values()].sort((a, b) => (a.cidade === "—" ? 1 : b.cidade === "—" ? -1 : b.n - a.n || a.cidade.localeCompare(b.cidade, "pt-BR")));
+}
+
+/** Optional state/city filter; empty strings mean "all". City compares case-insensitively. */
+export function filterPlace(leads: Lead[], ufSel: string, cidadeSel: string): Lead[] {
+  const c = cidadeSel.trim().toLowerCase();
+  return leads.filter((l) => (!ufSel || uf(l) === ufSel) && (!c || cidade(l).toLowerCase() === c));
 }

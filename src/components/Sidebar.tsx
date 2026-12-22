@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Users, MessageSquare, Upload, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, Users, MessageSquare, Upload, Settings, LogOut, Download } from "lucide-react";
 import { db } from "../data/supabase";
 import { ALL, useData } from "../data/DataProvider";
 
@@ -14,6 +15,26 @@ function CompanySelect() {
         {companies.map((c) => <option key={c.id} value={c.id}>{c.name} ({count(c.id)})</option>)}
       </select>
     </div>
+  );
+}
+
+type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
+
+/** "Instalar app": aparece quando o navegador (Chrome/Android/Edge) oferece instalar o PWA. */
+function InstallButton() {
+  const [evt, setEvt] = useState<InstallEvent | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => { e.preventDefault(); setEvt(e as InstallEvent); };
+    const done = () => setEvt(null);
+    window.addEventListener("beforeinstallprompt", on);
+    window.addEventListener("appinstalled", done);
+    return () => { window.removeEventListener("beforeinstallprompt", on); window.removeEventListener("appinstalled", done); };
+  }, []);
+  if (!evt) return null;
+  return (
+    <button className="install" onClick={async () => { await evt.prompt(); await evt.userChoice; setEvt(null); }}>
+      <Download size={15} /> Instalar app
+    </button>
   );
 }
 
@@ -42,6 +63,7 @@ export function Sidebar({ email, open, onNavigate }: { email: string; open: bool
         ))}
       </nav>
       <div className="side-foot">
+        <InstallButton />
         <div className="email" title={email}>{email}</div>
         <button onClick={() => db().auth.signOut()}><LogOut size={15} /> Sair</button>
       </div>

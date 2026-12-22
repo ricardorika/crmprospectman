@@ -59,3 +59,13 @@ export function hash(s: string): number {
   }
   return x >>> 0;
 }
+
+/** City name from the "local" column: "Recife/PE", "Curitiba/PR - DDD 41", "Erechim". Empty if only a DDD/UF. */
+export function cidade(l: { local: string }): string {
+  const s = (l.local || "")
+    .replace(/\s*[-–]\s*DDD\b.*$/i, "")
+    .replace(/\s*(?:\/|\s[-–,]\s?)\s*[A-Za-z]{2}\s*$/, "")
+    .trim();
+  if (!s || /^DDD\b/i.test(s) || /^[A-Za-z]{2}$/.test(s)) return "";
+  return s;
+}
