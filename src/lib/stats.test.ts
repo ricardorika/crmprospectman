@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { kpis, byStatus, byUF, contactsPerDay, templatePerformance } from "./stats";
+import { kpis, byStatus, byUF, bySender, contactsPerDay, templatePerformance } from "./stats";
 import type { Lead, Status, Template } from "./types";
 
 let n = 0;
@@ -46,5 +46,26 @@ describe("stats", () => {
   });
   it("templatePerformance counts only leads of the template company", () => {
     expect(templatePerformance(leads, [T("A", "c2")])).toEqual([{ name: "A", enviados: 0, respostas: 0, taxa: 0 }]);
+  });
+});
+
+describe("bySender", () => {
+  const today = new Date(2026, 11, 23, 12);
+  const S = (status: Status, contacted_at: string | null, contacted_by: string | null) => L(status, { contacted_at, contacted_by });
+  const ls = [
+    S("respondeu", "2026-12-22T10:00:00", "Ana"),
+    S("contatado", "2026-12-21T10:00:00", "Ana"),
+    S("interessado", "2026-12-20T10:00:00", "Ricardo"),
+    S("contatado", "2026-12-01T10:00:00", "Ricardo"), // fora de 7 dias
+    S("sem interesse", "2026-12-22T10:00:00", null),
+    S("novo", null, null),
+  ];
+  it("counts first contacts per sender in the window, responses and rate; no name → Sem nome", () => {
+    expect(bySender(ls, 7, today)).toEqual([
+      { vendedor: "Ana", contatos: 2, respostas: 1, taxa: 0.5 },
+      { vendedor: "Ricardo", contatos: 1, respostas: 1, taxa: 1 },
+      { vendedor: "Sem nome", contatos: 1, respostas: 0, taxa: 0 },
+    ]);
+    expect(bySender(ls, 30, today).find((r) => r.vendedor === "Ricardo")).toEqual({ vendedor: "Ricardo", contatos: 2, respostas: 1, taxa: 0.5 });
   });
 });

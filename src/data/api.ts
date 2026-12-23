@@ -2,13 +2,13 @@ import { db } from "./supabase";
 import { DEFAULT_DEMO } from "../lib/messages";
 import { DEFAULT_COMPANIES } from "../lib/companies";
 import { dedupeByKey, type LeadPatch } from "../lib/importing";
-import type { Company, Lead, LeadInput, Settings, Template } from "../lib/types";
+import type { Company, Lead, LeadEvent, LeadInput, Settings, Template } from "../lib/types";
 
 const LEAD_INPUT_COLS: (keyof LeadInput)[] = [
   "key", "nome", "instagram", "tipo", "racas", "local", "whatsapp", "seguidores", "fonte", "observacoes",
 ];
 const LEAD_COLS =
-  "id,key,nome,instagram,tipo,racas,local,whatsapp,seguidores,fonte,observacoes,company_id,status,status_at,contacted_at,template_used,note,created_at";
+  "id,key,nome,instagram,tipo,racas,local,whatsapp,seguidores,fonte,observacoes,company_id,status,status_at,contacted_at,template_used,note,created_at,follow_up_at,contacted_by";
 const TPL_COLS = "id,name,body,active,position,company_id,tipo";
 const COMPANY_COLS = "id,name,demo_url,position";
 // "*": se a coluna senders ainda não existir (schema.sql antigo), o app continua abrindo, só sem nomes.
@@ -62,6 +62,17 @@ export async function updateLead(id: string, patch: Partial<Lead>): Promise<void
   const { id: _ignore, ...rest } = patch as Partial<Lead> & { id?: string };
   void _ignore;
   check(await db().from("leads").update(rest).eq("id", id));
+}
+
+/** Histórico: registra um evento do lead (quem fez = "Contatando como"). */
+export async function addEvent(e: Omit<LeadEvent, "id" | "created_at">): Promise<void> {
+  check(await db().from("lead_events").insert(e));
+}
+
+/** Histórico de um lead, mais recente primeiro (carregado só ao abrir o painel). */
+export async function fetchEvents(leadId: string): Promise<LeadEvent[]> {
+  return check(await db().from("lead_events").select("id,lead_id,kind,detail,vendedor,created_at")
+    .eq("lead_id", leadId).order("created_at", { ascending: false }).limit(200)) as LeadEvent[];
 }
 
 export async function applyPatches(patches: LeadPatch[]): Promise<void> {

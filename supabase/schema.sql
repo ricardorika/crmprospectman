@@ -148,3 +148,36 @@ alter table public.settings add column if not exists companies_seeded boolean no
 -- Lista de nomes que entram no lugar de {vendedor} nas mensagens. Cada aparelho escolhe o seu.
 -- =====================================================================
 alter table public.settings add column if not exists senders text[] not null default '{}';
+
+-- =====================================================================
+-- Histórico e retornos (follow-up) — dez/2026
+-- =====================================================================
+alter table public.leads add column if not exists follow_up_at date;
+alter table public.leads add column if not exists contacted_by text;
+
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'leads_id_owner_key') then
+    alter table public.leads add constraint leads_id_owner_key unique (id, owner_id);
+  end if;
+end $$;
+
+create table if not exists public.lead_events (
+  id         uuid primary key default gen_random_uuid(),
+  owner_id   uuid not null default auth.uid() references auth.users on delete cascade,
+  lead_id    uuid not null,
+  kind       text not null check (kind in ('whatsapp','status','note','followup')),
+  detail     text not null default '',
+  vendedor   text not null default '',
+  created_at timestamptz not null default now(),
+  constraint lead_events_lead_fk foreign key (lead_id, owner_id)
+    references public.leads (id, owner_id) on delete cascade
+);
+create index if not exists lead_events_lead_idx on public.lead_events (lead_id, created_at);
+create index if not exists leads_follow_up_idx on public.leads (follow_up_at) where follow_up_at is not null;
+
+alter table public.lead_events enable row level security;
+drop policy if exists "own events" on public.lead_events;
+create policy "own events" on public.lead_events for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+revoke all on public.lead_events from anon;
+grant select, insert, update, delete on public.lead_events to authenticated;

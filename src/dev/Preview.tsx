@@ -7,7 +7,8 @@ import { ToastProvider } from "../components/Toast";
 import { Layout } from "../components/Layout";
 import { DEFAULT_TEMPLATES } from "../lib/messages";
 import { DEFAULT_COMPANIES } from "../lib/companies";
-import { STATUSES, type Company, type Lead, type Settings, type Template } from "../lib/types";
+import { STATUSES, type Company, type EventKind, type Lead, type LeadEvent, type Settings, type Template } from "../lib/types";
+import { followUpPatch, ymdLocal } from "../lib/followup";
 
 const COMPANIES: Company[] = DEFAULT_COMPANIES.map((c, i) => ({ id: "c" + i, name: c.name, demo_url: c.demo_url, position: i }));
 const DIN = [
@@ -20,6 +21,7 @@ const DIN = [
 ];
 import { Dashboard } from "../pages/Dashboard";
 import { Leads } from "../pages/Leads";
+import { Retornos } from "../pages/Retornos";
 import { Mensagens } from "../pages/Mensagens";
 import { Importar } from "../pages/Importar";
 import { Configuracoes } from "../pages/Configuracoes";
@@ -43,12 +45,17 @@ function fakeLeads(): Lead[] {
       status, status_at: status === "novo" ? null : day.toISOString(), contacted_at: status === "novo" ? null : day.toISOString(),
       template_used: status === "novo" ? null : DEFAULT_TEMPLATES[i % 3].name, note: i === 21 ? "Pediu vídeo" : "", created_at: "",
       company_id: "c0",
+      // retornos variados: atrasado, hoje, próximos dias
+      follow_up_at: status === "novo" || status === "sem interesse" ? null : ymdLocal(new Date(Date.now() + ((i % 6) - 2) * 864e5)),
+      contacted_by: status === "novo" ? null : ["Ricardo", "Ana", null][i % 3],
     });
   }
   DIN.forEach(([nome, tipo, racas, local, whatsapp, instagram], i) => out.push({
     id: "d" + i, key: nome.toLowerCase(), nome, instagram, tipo, racas, local, whatsapp, seguidores: "WhatsApp/celular",
-    fonte: "", observacoes: "", status: i < 3 ? "novo" : "contatado", status_at: null, contacted_at: null,
+    fonte: "", observacoes: "", status: i < 3 ? "novo" : "contatado", status_at: null,
     template_used: null, note: "", created_at: "", company_id: "c1",
+    contacted_at: i < 3 ? null : new Date(Date.now() - 2 * 864e5).toISOString(), contacted_by: i < 3 ? null : "Ana",
+    follow_up_at: i < 3 ? null : ymdLocal(new Date(Date.now() - (i - 4) * 864e5)),
   }));
   return out;
 }
@@ -60,7 +67,10 @@ export default function Preview() {
   const [companies, setCompanies] = useState<Company[]>(COMPANIES);
   const [companyId, setCompanyId] = useState<string>(() => new URLSearchParams(location.search).get("empresa") || ALL);
   const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS, senders: ["Ricardo", "Ana"] });
+  const [events, setEvents] = useState<LeadEvent[]>([]);
   const [sender, setSender] = useState<string>(() => new URLSearchParams(location.search).get("vendedor") ?? "");
+  const log = (lead_id: string, kind: EventKind, detail: string) =>
+    setEvents((es) => [...es, { id: String(Math.random()), lead_id, kind, detail, vendedor: sender, created_at: new Date().toISOString() }]);
   const patch = (id: string, p: Partial<Lead>) => setLeads((ls) => ls.map((l) => (l.id === id ? { ...l, ...p } : l)));
   const value = useMemo<DataCtx>(() => ({
     sender: settings.senders.includes(sender) ? sender : "", setSender,
@@ -73,8 +83,8 @@ export default function Preview() {
       return saved;
     },
     reload: async () => {},
-    setStatus: (l, status) => patch(l.id, { status, status_at: new Date().toISOString(), contacted_at: l.contacted_at ?? new Date().toISOString() }),
-    setNote: (l, note) => patch(l.id, { note }),
+    setStatus: (l, status) => { patch(l.id, { status, status_at: new Date().toISOString(), contacted_at: l.contacted_at ?? new Date().toISOString(), ...followUpPatch(l, status) }); log(l.id, "status", status); },
+    setNote: (l, note) => { patch(l.id, { note }); if (note.trim()) log(l.id, "note", note.trim()); },
     markTemplateUsed: (l, name) => patch(l.id, { template_used: name }),
     updateSettings: (p) => setSettings((s) => ({ ...s, ...p })),
     saveTemplate: async (t) => {
@@ -83,7 +93,10 @@ export default function Preview() {
       return saved;
     },
     deleteTemplate: async (id) => setTemplates((ts) => ts.filter((x) => x.id !== id)),
-  }), [leads, templates, settings, companies, companyId, sender]);
+    setFollowUp: (l, day) => { patch(l.id, { follow_up_at: day }); log(l.id, "followup", day ?? ""); },
+    logWhatsApp: (l, name) => log(l.id, "whatsapp", name),
+    fetchEvents: async (leadId) => events.filter((e) => e.lead_id === leadId).reverse(),
+  }), [leads, templates, settings, companies, companyId, sender, events]);
   return (
     <ToastProvider>
       <DataContext.Provider value={value}>
@@ -92,6 +105,7 @@ export default function Preview() {
             <Route element={<Layout email="preview@local" />}>
               <Route index element={<Dashboard />} />
               <Route path="leads" element={<Leads />} />
+              <Route path="retornos" element={<Retornos />} />
               <Route path="mensagens" element={<Mensagens />} />
               <Route path="importar" element={<Importar />} />
               <Route path="configuracoes" element={<Configuracoes />} />

@@ -189,7 +189,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   .toolbar input[type=search] { flex-basis: 100%; min-width: 0; }
   .toolbar select { flex: 1 1 140px; min-width: 0; }
   .hbar { grid-template-columns: 100px 1fr; }
-  .tbl-wrap th:last-child, .tbl-wrap td:last-child { display: none; }
+  .tbl-wrap .barcol { display: none; }
   .tbl th, .tbl td { padding-left: 6px; padding-right: 6px; }
   .page-head .actions { margin-left: 0; }
   .place-filter select { flex: 1 1 0; }
@@ -219,3 +219,30 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .sender-chip button:hover { color: var(--s-nao); }
 .sender-add { display: flex; gap: 8px; flex-wrap: wrap; }
 .sender-add input { flex: 1 1 200px; max-width: 320px; }
+
+/* ---------- retorno e histórico ---------- */
+.followup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; padding: 6px 8px; border-radius: 10px; background: #faf8f3; }
+.followup.hoje { background: var(--brand-soft); }
+.followup.atrasado { background: #fef2f2; }
+.followup.atrasado .fu-label { color: var(--s-nao); }
+.fu-label { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: #57534e; }
+.fu-actions { display: inline-flex; align-items: center; gap: 4px; }
+.fu-actions .btn-sm { padding: 4px 8px; font-size: 12px; }
+.fu-date { padding: 3px 6px; font-size: 12px; width: 120px; border-radius: 8px; }
+.hist-toggle { align-self: flex-start; background: transparent; border-color: transparent; color: var(--muted); padding: 2px 4px; }
+.hist-toggle:hover { color: var(--ink); }
+.history { list-style: none; margin: 0; padding: 8px 0 0; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; max-height: 260px; overflow: auto; }
+.history .h-when { display: block; font-size: 11px; color: var(--muted); }
+@media (max-width: 860px) { .fu-date { font-size: 16px; width: 140px; } }
+.nav .badge { margin-left: auto; background: var(--brand); color: #fff; border-radius: 99px; font-size: 11px; font-weight: 700; padding: 1px 7px; }
+.nav a.active .badge { background: #fff; color: var(--brand-d); }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.tabs button { border-radius: 99px; }
+.tabs button b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.tabs button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.fu-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.fu-tile { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.fu-tile span { font-size: 12.5px; color: var(--muted); }
+.fu-tile b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.fu-tile.late { border-color: #fecaca; background: #fef2f2; }
+.fu-tile.late b { color: var(--s-nao); }

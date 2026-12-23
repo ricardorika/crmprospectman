@@ -75,3 +75,20 @@ export function filterPlace(leads: Lead[], ufSel: string, cidadeSel: string): Le
   const c = cidadeSel.trim().toLowerCase();
   return leads.filter((l) => (!ufSel || uf(l) === ufSel) && (!c || cidade(l).toLowerCase() === c));
 }
+
+/** First contacts per sender (contacted_by) in the last `days` days, with responses (respondeu/interessado). */
+export function bySender(leads: Lead[], days = 30, today = new Date()): { vendedor: string; contatos: number; respostas: number; taxa: number }[] {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1)).getTime();
+  const m = new Map<string, { vendedor: string; contatos: number; respostas: number; taxa: number }>();
+  for (const l of leads) {
+    if (!l.contacted_at || new Date(l.contacted_at).getTime() < start) continue;
+    const v = (l.contacted_by || "").trim() || "Sem nome";
+    const e = m.get(v) ?? { vendedor: v, contatos: 0, respostas: 0, taxa: 0 };
+    e.contatos++;
+    if (answered(l.status)) e.respostas++;
+    m.set(v, e);
+  }
+  return [...m.values()]
+    .map((e) => ({ ...e, taxa: e.contatos ? e.respostas / e.contatos : 0 }))
+    .sort((a, b) => (a.vendedor === "Sem nome" ? 1 : b.vendedor === "Sem nome" ? -1 : b.contatos - a.contatos || a.vendedor.localeCompare(b.vendedor, "pt-BR")));
+}

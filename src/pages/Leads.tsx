@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Download } from "lucide-react";
 import { ALL, useData } from "../data/DataProvider";
-import { useToast } from "../components/Toast";
 import { LeadCard } from "../components/LeadCard";
-import { seguidoresNum, uf, type Phone } from "../lib/leads";
-import { fill, needsSender, pickTemplate, waUrl } from "../lib/messages";
+import { seguidoresNum, uf } from "../lib/leads";
+import { needsSender } from "../lib/messages";
+import { useLeadActions } from "../components/useLeadActions";
 import { SenderSelect } from "../components/SenderSelect";
 import { leadsToCSV } from "../lib/csv";
 import { STATUSES, STATUS_LABEL, type Lead, type Status } from "../lib/types";
@@ -13,9 +13,8 @@ import { STATUSES, STATUS_LABEL, type Lead, type Status } from "../lib/types";
 type Ord = "nome" | "seg" | "uf";
 
 export function Leads() {
-  const { scopedLeads: leads, companyId, companyById, templates, settings, setStatus, setNote, markTemplateUsed, updateSettings, sender } = useData();
+  const { scopedLeads: leads, companyId, companyById, templates, settings, updateSettings, sender } = useData();
   const showCompany = companyId === ALL;
-  const toast = useToast();
   const [q, setQ] = useState("");
   const [fTipo, setFTipo] = useState("");
   const [fUF, setFUF] = useState("");
@@ -40,31 +39,9 @@ export function Leads() {
     return r;
   }, [leads, q, fTipo, fUF, fStatus, ord]);
 
-  const hrefFor = useCallback((l: Lead, p: Phone) => {
-    const t = pickTemplate(l, templates, settings);
-    const demo = companyById(l.company_id)?.demo_url || settings.demo_url;
-    return waUrl(p.full, t ? fill(t.body, l, demo, sender) : "", settings.use_web);
-  }, [templates, settings, companyById, sender]);
-
   // Algum modelo desta lista usa {vendedor}? Então precisa escolher quem está contatando.
   const usesSender = useMemo(() => templates.some((t) => (companyId === ALL || t.company_id === companyId) && needsSender(t.body)), [templates, companyId]);
-
-  const onWhatsApp = useCallback((l: Lead) => {
-    const tpl = pickTemplate(l, templates, settings);
-    if (tpl && needsSender(tpl.body) && !sender) {
-      toast("Escolha quem está contatando (no topo da lista ou no menu)", "err");
-      return false;
-    }
-    if (settings.auto_mark && l.status === "novo") {
-      setStatus(l, "contatado"); // also records template_used
-      toast("Marcado como contatado");
-    } else if (!l.template_used) {
-      const t = pickTemplate(l, templates, settings);
-      if (t) markTemplateUsed(l, t.name);
-    }
-  }, [settings, templates, setStatus, markTemplateUsed, toast, sender]);
-
-  const onNote = useCallback((l: Lead, n: string) => { setNote(l, n); toast("Anotação salva"); }, [setNote, toast]);
+  const { templateFor, hrefFor, onWhatsApp, onStatus, onNote, onFollowUp } = useLeadActions();
 
   function exportCSV() {
     const blob = new Blob([leadsToCSV(list)], { type: "text/csv;charset=utf-8" });
@@ -123,8 +100,8 @@ export function Leads() {
       ) : (
         <div className="cards">
           {list.map((l) => (
-            <LeadCard key={l.id} lead={l} template={pickTemplate(l, templates, settings)}
-              hrefFor={hrefFor} onWhatsApp={onWhatsApp} onStatus={setStatus} onNote={onNote}
+            <LeadCard key={l.id} lead={l} template={templateFor(l)}
+              hrefFor={hrefFor} onWhatsApp={onWhatsApp} onStatus={onStatus} onNote={onNote} onFollowUp={onFollowUp}
               companyName={showCompany ? companyById(l.company_id)?.name : undefined} />
           ))}
         </div>

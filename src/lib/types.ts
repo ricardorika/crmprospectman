@@ -37,11 +37,26 @@ export interface Lead {
   template_used: string | null;
   note: string;
   created_at: string;
+  /** Dia de retornar (YYYY-MM-DD), ou null. */
+  follow_up_at?: string | null;
+  /** Quem fez o primeiro contato ("Contatando como"). */
+  contacted_by?: string | null;
+}
+
+export type EventKind = "whatsapp" | "status" | "note" | "followup";
+
+export interface LeadEvent {
+  id: string;
+  lead_id: string;
+  kind: EventKind;
+  detail: string;
+  vendedor: string;
+  created_at: string;
 }
 
 export type LeadInput = Omit<
   Lead,
-  "id" | "company_id" | "status" | "status_at" | "contacted_at" | "template_used" | "note" | "created_at"
+  "id" | "company_id" | "status" | "status_at" | "contacted_at" | "template_used" | "note" | "created_at" | "follow_up_at" | "contacted_by"
 >;
 
 export interface Template {

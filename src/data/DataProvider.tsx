@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as api from "./api";
 import { pickTemplate } from "../lib/messages";
-import type { Company, Lead, Settings, Status, Template } from "../lib/types";
+import { followUpPatch } from "../lib/followup";
+import type { Company, EventKind, Lead, LeadEvent, Settings, Status, Template } from "../lib/types";
 
 export const ALL = "all";
 const LS_KEY = "pm_company";
@@ -28,6 +29,11 @@ export interface DataCtx {
   setStatus(lead: Lead, status: Status): void;
   setNote(lead: Lead, note: string): void;
   markTemplateUsed(lead: Lead, name: string): void;
+  /** Dia de retorno (YYYY-MM-DD) ou null para concluir. */
+  setFollowUp(lead: Lead, day: string | null): void;
+  /** Registra no histórico que o WhatsApp foi aberto (com o modelo). */
+  logWhatsApp(lead: Lead, templateName: string): void;
+  fetchEvents(leadId: string): Promise<LeadEvent[]>;
   updateSettings(p: Partial<Settings>): void;
   saveTemplate(t: Partial<Template> & { name: string }): Promise<Template | null>;
   deleteTemplate(id: string): Promise<void>;
@@ -54,8 +60,10 @@ export function DataProvider({ children, onError }: { children: ReactNode; onErr
   const setSender = useCallback((n: string) => { setSenderRaw(n); localStorage.setItem(LS_SENDER, n); }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const ref = useRef({ leads, templates, settings });
-  ref.current = { leads, templates, settings };
+  // Só vale um nome que está na lista; com um único nome cadastrado, ele já vem escolhido.
+  const sender = settings.senders.includes(senderRaw) ? senderRaw : settings.senders.length === 1 ? settings.senders[0] : "";
+  const ref = useRef({ leads, templates, settings, sender });
+  ref.current = { leads, templates, settings, sender };
 
   const reload = useCallback(async () => {
     try {
@@ -82,18 +90,34 @@ export function DataProvider({ children, onError }: { children: ReactNode; onErr
     });
   }, [onError]);
 
+  /** Histórico: falha em silêncio (não atrapalha o trabalho se o registro não salvar). */
+  const logEvent = useCallback((lead: Lead, kind: EventKind, detail: string) => {
+    api.addEvent({ lead_id: lead.id, kind, detail, vendedor: ref.current.sender }).catch((e) => console.warn("histórico:", e));
+  }, []);
+
   const setStatus = useCallback((lead: Lead, status: Status) => {
     const now = new Date().toISOString();
-    const patch: Partial<Lead> = { status, status_at: now };
-    if (!lead.contacted_at && status !== "novo") patch.contacted_at = now;
+    const patch: Partial<Lead> = { status, status_at: now, ...followUpPatch(lead, status) };
+    if (!lead.contacted_at && status !== "novo") { patch.contacted_at = now; patch.contacted_by = ref.current.sender || null; }
     if (!lead.template_used) {
       const t = pickTemplate(lead, ref.current.templates, ref.current.settings);
       if (t) patch.template_used = t.name;
     }
     patchLead(lead.id, patch);
-  }, [patchLead]);
+    logEvent(lead, "status", status);
+    if ("follow_up_at" in patch) logEvent(lead, "followup", patch.follow_up_at ? `auto:${patch.follow_up_at}` : "");
+  }, [patchLead, logEvent]);
 
-  const setNote = useCallback((lead: Lead, note: string) => patchLead(lead.id, { note }), [patchLead]);
+  const setNote = useCallback((lead: Lead, note: string) => {
+    patchLead(lead.id, { note });
+    if (note.trim()) logEvent(lead, "note", note.trim());
+  }, [patchLead, logEvent]);
+  const setFollowUp = useCallback((lead: Lead, day: string | null) => {
+    patchLead(lead.id, { follow_up_at: day });
+    logEvent(lead, "followup", day ?? "");
+  }, [patchLead, logEvent]);
+  const logWhatsApp = useCallback((lead: Lead, templateName: string) => logEvent(lead, "whatsapp", templateName), [logEvent]);
+  const fetchEvents = useCallback((leadId: string) => api.fetchEvents(leadId), []);
   const markTemplateUsed = useCallback((lead: Lead, name: string) => patchLead(lead.id, { template_used: name }), [patchLead]);
 
   const updateSettings = useCallback((p: Partial<Settings>) => {
@@ -135,14 +159,12 @@ export function DataProvider({ children, onError }: { children: ReactNode; onErr
   const scopedLeads = useMemo(() => (companyId === ALL ? leads : leads.filter((l) => l.company_id === companyId)), [leads, companyId]);
   const companyById = useCallback((id: string | null | undefined) => companies.find((c) => c.id === id), [companies]);
 
-  // Só vale um nome que está na lista; com um único nome cadastrado, ele já vem escolhido.
-  const sender = settings.senders.includes(senderRaw) ? senderRaw : settings.senders.length === 1 ? settings.senders[0] : "";
-
   const value = useMemo<DataCtx>(() => ({
     sender, setSender,
     companies, companyId, setCompanyId, scopedLeads, companyById, saveCompany,
     leads, templates, settings, loading, error, reload, setStatus, setNote, markTemplateUsed, updateSettings, saveTemplate, deleteTemplate,
-  }), [sender, setSender, companies, companyId, setCompanyId, scopedLeads, companyById, saveCompany, leads, templates, settings, loading, error, reload, setStatus, setNote, markTemplateUsed, updateSettings, saveTemplate, deleteTemplate]);
+    setFollowUp, logWhatsApp, fetchEvents,
+  }), [setFollowUp, logWhatsApp, fetchEvents, sender, setSender, companies, companyId, setCompanyId, scopedLeads, companyById, saveCompany, leads, templates, settings, loading, error, reload, setStatus, setNote, markTemplateUsed, updateSettings, saveTemplate, deleteTemplate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

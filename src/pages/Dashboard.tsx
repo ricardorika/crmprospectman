@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Upload, X } from "lucide-react";
 import { ALL, useData } from "../data/DataProvider";
-import { kpis, byStatus, byUF, byCidade, contactsPerDay, filterPlace, templatePerformance } from "../lib/stats";
+import { kpis, byStatus, byUF, byCidade, bySender, contactsPerDay, filterPlace, templatePerformance } from "../lib/stats";
+import { followUpCounts } from "../lib/followup";
 import { STATUS_COLOR, STATUS_LABEL } from "../lib/types";
 import { HBars } from "../components/charts/HBars";
 import { DailyColumns } from "../components/charts/DailyColumns";
@@ -43,6 +44,8 @@ export function Dashboard() {
     [leads, templates, companyId, companies, companyById],
   );
   const inWindow = daily.reduce((s, d) => s + d.n, 0);
+  const fu = useMemo(() => followUpCounts(leads), [leads]);
+  const sellers = useMemo(() => bySender(leads, days), [leads, days]);
 
   if (!scopedLeads.length) {
     return (
@@ -118,6 +121,33 @@ export function Dashboard() {
 
       <div className="grid-2" style={{ marginTop: 16 }}>
         <div className="panel">
+          <div className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
+            <h2 style={{ margin: 0 }}>Retornos</h2>
+            <Link className="btn-sm btn" to="/retornos">Abrir retornos</Link>
+          </div>
+          <div className="fu-tiles">
+            <div className={`fu-tile ${fu.atrasados ? "late" : ""}`}><span>Atrasados</span><b>{fu.atrasados}</b></div>
+            <div className="fu-tile"><span>Para hoje</span><b>{fu.hoje}</b></div>
+            <div className="fu-tile"><span>Próximos 7 dias</span><b>{fu.semana}</b></div>
+          </div>
+          <p className="hint" style={{ marginBottom: 0 }}>Ao marcar um lead como contatado, o retorno é marcado para 3 dias depois.</p>
+        </div>
+        <div className="panel">
+          <h2>Por vendedor <span className="muted" style={{ fontWeight: 400 }}>· últimos {days} dias</span></h2>
+          {sellers.length === 0 ? <p className="hint">Nenhum contato no período.</p> : (
+            <div className="tbl-wrap"><table className="tbl">
+              <thead><tr><th>Quem contatou</th><th className="num">Contatos</th><th className="num">Respostas</th><th className="num">Taxa</th></tr></thead>
+              <tbody>{sellers.map((v) => (
+                <tr key={v.vendedor}><td>{v.vendedor}</td><td className="num">{v.contatos}</td><td className="num">{v.respostas}</td><td className="num"><b>{pct(v.taxa)}</b></td></tr>
+              ))}</tbody>
+            </table></div>
+          )}
+          <p className="hint" style={{ marginBottom: 0 }}>Conta o primeiro contato de cada lead. “Sem nome” = contatos de antes de escolher quem contata.</p>
+        </div>
+      </div>
+
+      <div className="grid-2" style={{ marginTop: 16 }}>
+        <div className="panel">
           <h2>Funil por status</h2>
           <HBars rows={st.map((s) => ({
             key: s.status,
@@ -144,7 +174,7 @@ export function Dashboard() {
       <div className="panel" style={{ marginTop: 16 }}>
         <h2>Desempenho por modelo de mensagem</h2>
         <div className="tbl-wrap"><table className="tbl">
-          <thead><tr><th>Modelo</th><th className="num">Enviados</th><th className="num">Respostas</th><th className="num">Taxa</th><th style={{ width: "30%" }} /></tr></thead>
+          <thead><tr><th>Modelo</th><th className="num">Enviados</th><th className="num">Respostas</th><th className="num">Taxa</th><th className="barcol" style={{ width: "30%" }} /></tr></thead>
           <tbody>
             {perf.map((p) => (
               <tr key={p.name}>
@@ -152,7 +182,7 @@ export function Dashboard() {
                 <td className="num">{p.enviados}</td>
                 <td className="num">{p.respostas}</td>
                 <td className="num"><b>{p.enviados ? pct(p.taxa) : "—"}</b></td>
-                <td><div className="bar" title={`${pct(p.taxa)} de resposta`}><i style={{ width: pct(p.taxa) }} /></div></td>
+                <td className="barcol"><div className="bar" title={`${pct(p.taxa)} de resposta`}><i style={{ width: pct(p.taxa) }} /></div></td>
               </tr>
             ))}
           </tbody>

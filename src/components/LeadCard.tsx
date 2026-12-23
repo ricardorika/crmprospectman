@@ -1,6 +1,10 @@
 import { memo, useEffect, useState } from "react";
+import { CalendarClock, Check, History } from "lucide-react";
 import { isPet, phones, tipoCls, uf, type Phone } from "../lib/leads";
-import { STATUSES, STATUS_LABEL, type Lead, type Status, type Template } from "../lib/types";
+import { addDays, followUpBucket, ymdLocal } from "../lib/followup";
+import { describeEvent } from "../lib/events";
+import { useData } from "../data/DataProvider";
+import { STATUSES, STATUS_LABEL, type Lead, type LeadEvent, type Status, type Template } from "../lib/types";
 
 const fmtD = (t: string | null) =>
   t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
@@ -14,6 +18,8 @@ export interface LeadCardProps {
   onWhatsApp(lead: Lead, phone: Phone): boolean | void;
   onStatus(lead: Lead, s: Status): void;
   onNote(lead: Lead, note: string): void;
+  /** Dia de retorno (YYYY-MM-DD) ou null para concluir. */
+  onFollowUp(lead: Lead, day: string | null): void;
   /** Shown as a tag when listing several companies. */
   companyName?: string;
 }
@@ -30,7 +36,54 @@ export function profileLink(l: Pick<Lead, "instagram" | "fonte">): { href: strin
   return null;
 }
 
-export const LeadCard = memo(function LeadCard({ lead: l, template, hrefFor, onWhatsApp, onStatus, onNote, companyName }: LeadCardProps) {
+const dia = (ymd: string) => ymd.split("-").reverse().slice(0, 2).join("/");
+
+function FollowUp({ l, onFollowUp }: { l: Lead; onFollowUp: LeadCardProps["onFollowUp"] }) {
+  const b = followUpBucket(l);
+  const today = ymdLocal(new Date());
+  const set = (n: number) => onFollowUp(l, addDays(today, n));
+  return (
+    <div className={`followup ${b ?? ""}`}>
+      <span className="fu-label"><CalendarClock size={14} />
+        {!l.follow_up_at ? "Retornar em" : b === "atrasado" ? `Atrasado · era ${dia(l.follow_up_at)}` : b === "hoje" ? "Retornar hoje" : `Retornar ${dia(l.follow_up_at)}`}
+      </span>
+      <span className="fu-actions">
+        {[1, 3, 7].map((n) => <button key={n} className="btn-sm" onClick={() => set(n)} title={`Retornar em ${n} dia(s)`}>{n}d</button>)}
+        <input type="date" className="fu-date" aria-label="Escolher data de retorno" value={l.follow_up_at ?? ""} min={today}
+          onChange={(e) => e.target.value && onFollowUp(l, e.target.value)} />
+        {l.follow_up_at && <button className="btn-sm" onClick={() => onFollowUp(l, null)} title="Concluir retorno"><Check size={14} /></button>}
+      </span>
+    </div>
+  );
+}
+
+function HistoryPanel({ l }: { l: Lead }) {
+  const { fetchEvents } = useData();
+  const [items, setItems] = useState<LeadEvent[] | null>(null);
+  const [err, setErr] = useState(false);
+  // recarrega quando o lead muda (o registro é salvo logo depois da mudança)
+  useEffect(() => {
+    let alive = true;
+    const t = setTimeout(() => {
+      fetchEvents(l.id).then((es) => { if (alive) { setItems(es); setErr(false); } }).catch(() => alive && setErr(true));
+    }, 400);
+    return () => { alive = false; clearTimeout(t); };
+  }, [fetchEvents, l.id, l.status, l.note, l.follow_up_at, l.template_used]);
+  if (err) return <div className="history hint">Não consegui carregar o histórico.</div>;
+  if (!items) return <div className="history hint">Carregando…</div>;
+  return (
+    <ol className="history">
+      {items.map((e) => (
+        <li key={e.id}><span className="h-when">{fmtD(e.created_at)}{e.vendedor && ` · ${e.vendedor}`}</span>{describeEvent(e)}</li>
+      ))}
+      {l.contacted_at && <li className="muted"><span className="h-when">{fmtD(l.contacted_at)}{l.contacted_by && ` · ${l.contacted_by}`}</span>Primeiro contato</li>}
+      {!items.length && !l.contacted_at && <li className="muted">Nada registrado ainda.</li>}
+    </ol>
+  );
+}
+
+export const LeadCard = memo(function LeadCard({ lead: l, template, hrefFor, onWhatsApp, onStatus, onNote, onFollowUp, companyName }: LeadCardProps) {
+  const [showHist, setShowHist] = useState(false);
   const [note, setNote] = useState(l.note);
   useEffect(() => setNote(l.note), [l.note]);
   const tc = tipoCls(l);
@@ -77,6 +130,11 @@ export const LeadCard = memo(function LeadCard({ lead: l, template, hrefFor, onW
       <input className="note" placeholder="Anotação…" value={note} onChange={(e) => setNote(e.target.value)}
         onBlur={() => { if (note !== l.note) onNote(l, note); }}
         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
+      {l.status !== "novo" && <FollowUp l={l} onFollowUp={onFollowUp} />}
+      <button className="btn-sm hist-toggle" onClick={() => setShowHist((v) => !v)} aria-expanded={showHist}>
+        <History size={14} /> {showHist ? "Fechar histórico" : "Histórico"}
+      </button>
+      {showHist && <HistoryPanel l={l} />}
     </div>
   );
 });

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Users, MessageSquare, Upload, Settings, LogOut, Download } from "lucide-react";
+import { LayoutDashboard, Users, MessageSquare, Upload, Settings, LogOut, Download, CalendarClock } from "lucide-react";
+import { followUpCounts } from "../lib/followup";
 import { db } from "../data/supabase";
 import { ALL, useData } from "../data/DataProvider";
 import { SenderSelect } from "./SenderSelect";
@@ -42,6 +43,7 @@ function InstallButton() {
 export const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/leads", label: "Leads", icon: Users },
+  { to: "/retornos", label: "Retornos", icon: CalendarClock },
   { to: "/mensagens", label: "Mensagens", icon: MessageSquare },
   { to: "/importar", label: "Importar", icon: Upload },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
@@ -52,6 +54,8 @@ export function Brand() {
 }
 
 export function Sidebar({ email, open, onNavigate }: { email: string; open: boolean; onNavigate(): void }) {
+  const { scopedLeads } = useData();
+  const due = useMemo(() => { const c = followUpCounts(scopedLeads); return c.atrasados + c.hoje; }, [scopedLeads]);
   return (
     <aside className={`sidebar ${open ? "open" : ""}`}>
       <Brand />
@@ -64,6 +68,7 @@ export function Sidebar({ email, open, onNavigate }: { email: string; open: bool
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} onClick={onNavigate}>
             <Icon size={18} /> {label}
+            {to === "/retornos" && due > 0 && <span className="badge" aria-label={`${due} para retornar`}>{due}</span>}
           </NavLink>
         ))}
       </nav>

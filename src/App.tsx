@@ -10,6 +10,7 @@ import { Layout } from "./components/Layout";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { Leads } from "./pages/Leads";
+import { Retornos } from "./pages/Retornos";
 import { Mensagens } from "./pages/Mensagens";
 import { Importar } from "./pages/Importar";
 import { Configuracoes } from "./pages/Configuracoes";
@@ -28,6 +29,7 @@ function Authed({ session }: { session: Session }) {
         <Route element={<Layout email={session.user.email ?? ""} />}>
           <Route index element={<Dashboard />} />
           <Route path="leads" element={<Leads />} />
+          <Route path="retornos" element={<Retornos />} />
           <Route path="mensagens" element={<Mensagens />} />
           <Route path="importar" element={<Importar />} />
           <Route path="configuracoes" element={<Configuracoes />} />
