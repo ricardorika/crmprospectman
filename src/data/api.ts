@@ -11,10 +11,11 @@ const LEAD_COLS =
   "id,key,nome,instagram,tipo,racas,local,whatsapp,seguidores,fonte,observacoes,company_id,status,status_at,contacted_at,template_used,note,created_at";
 const TPL_COLS = "id,name,body,active,position,company_id,tipo";
 const COMPANY_COLS = "id,name,demo_url,position";
-const SETTINGS_COLS = "demo_url,use_web,auto_mark,auto_rotate,current_template";
+// "*": se a coluna senders ainda não existir (schema.sql antigo), o app continua abrindo, só sem nomes.
+const SETTINGS_COLS = "*";
 
 export const DEFAULT_SETTINGS: Settings = {
-  demo_url: DEFAULT_DEMO, use_web: false, auto_mark: true, auto_rotate: true, current_template: null,
+  demo_url: DEFAULT_DEMO, use_web: false, auto_mark: true, auto_rotate: true, current_template: null, senders: [],
 };
 
 function check<T>(r: { data: T; error: { message: string } | null }): T {
@@ -40,7 +41,7 @@ export async function fetchAll(): Promise<AllData> {
   const templates = check(await db().from("templates").select(TPL_COLS).order("position")) as Template[];
   const companies = check(await db().from("companies").select(COMPANY_COLS).order("position").order("name")) as Company[];
   const s = check(await db().from("settings").select(SETTINGS_COLS).maybeSingle()) as Settings | null;
-  return { leads, templates, companies, settings: s ?? DEFAULT_SETTINGS };
+  return { leads, templates, companies, settings: s ? { ...s, senders: s.senders ?? [] } : DEFAULT_SETTINGS };
 }
 
 /** Upsert on (owner_id,company_id,key) sending only CSV columns, so status/note/history are never overwritten. */

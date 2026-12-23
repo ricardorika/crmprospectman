@@ -208,3 +208,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .company-count { margin: 2px 0 0 30px; }
 .tpl-tipo { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); }
 @media (max-width: 700px) { .company-row { grid-template-columns: 1fr; } .company-row svg { display: none; } .company-count { margin-left: 0; } }
+
+/* ---------- quem contata ---------- */
+.sender-empty { display: block; color: var(--brand); font-size: 13px; padding: 2px 4px; }
+.sender-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border-color: #f6c7ab; background: var(--brand-soft); margin-bottom: 16px; }
+.sender-alert .hint { flex: 1 1 260px; }
+.sender-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.sender-chip { display: inline-flex; align-items: center; gap: 6px; background: #f1eee6; border-radius: 99px; padding: 5px 6px 5px 12px; font-weight: 500; }
+.sender-chip button { border: 0; background: transparent; padding: 2px; color: var(--muted); }
+.sender-chip button:hover { color: var(--s-nao); }
+.sender-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.sender-add input { flex: 1 1 200px; max-width: 320px; }

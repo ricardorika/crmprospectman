@@ -59,9 +59,11 @@ export default function Preview() {
     c.templates.map((t, i) => ({ id: `t${ci}-${i}`, name: t.name, body: t.body, tipo: t.tipo, active: true, position: i, company_id: "c" + ci }))));
   const [companies, setCompanies] = useState<Company[]>(COMPANIES);
   const [companyId, setCompanyId] = useState<string>(() => new URLSearchParams(location.search).get("empresa") || ALL);
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS, senders: ["Ricardo", "Ana"] });
+  const [sender, setSender] = useState<string>(() => new URLSearchParams(location.search).get("vendedor") ?? "");
   const patch = (id: string, p: Partial<Lead>) => setLeads((ls) => ls.map((l) => (l.id === id ? { ...l, ...p } : l)));
   const value = useMemo<DataCtx>(() => ({
+    sender: settings.senders.includes(sender) ? sender : "", setSender,
     leads, templates, settings, loading: false, error: null, companies, companyId, setCompanyId,
     scopedLeads: companyId === ALL ? leads : leads.filter((l) => l.company_id === companyId),
     companyById: (id) => companies.find((c) => c.id === id),
@@ -81,7 +83,7 @@ export default function Preview() {
       return saved;
     },
     deleteTemplate: async (id) => setTemplates((ts) => ts.filter((x) => x.id !== id)),
-  }), [leads, templates, settings, companies, companyId]);
+  }), [leads, templates, settings, companies, companyId, sender]);
   return (
     <ToastProvider>
       <DataContext.Provider value={value}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Building2, LogOut, Plus } from "lucide-react";
+import { Building2, LogOut, Plus, X } from "lucide-react";
+import { SenderSelect } from "../components/SenderSelect";
 import { useData } from "../data/DataProvider";
 import { useToast } from "../components/Toast";
 import { supabase } from "../data/supabase";
@@ -17,6 +18,46 @@ function CompanyRow({ c, onSave }: { c: Company; onSave(p: Partial<Company> & { 
       <input type="url" value={demo} onChange={(e) => setDemo(e.target.value)} placeholder="Link da demonstração ({demo})" aria-label="Link da demonstração" />
       <button className="btn-sm btn-brand" disabled={!dirty || !name.trim()}
         onClick={() => onSave({ id: c.id, name: name.trim(), demo_url: demo.trim() })}>Salvar</button>
+    </div>
+  );
+}
+
+function Senders() {
+  const { settings, updateSettings } = useData();
+  const [novo, setNovo] = useState("");
+  function add() {
+    const n = novo.trim().replace(/\s+/g, " ");
+    if (!n) return;
+    if (!settings.senders.some((x) => x.toLowerCase() === n.toLowerCase())) updateSettings({ senders: [...settings.senders, n] });
+    setNovo("");
+  }
+  return (
+    <div className="panel">
+      <h2>Quem contata</h2>
+      <p className="hint" style={{ marginTop: 0 }}>
+        Nomes que entram nas mensagens no lugar de <code>{"{vendedor}"}</code> (ex.: “Meu nome é {"{vendedor}"}, sou da Dinâmica Sistemas”).
+        Cada aparelho escolhe quem está contatando, no menu.
+      </p>
+      {settings.senders.length > 0 && (
+        <div className="sender-list">
+          {settings.senders.map((n) => (
+            <span key={n} className="sender-chip">{n}
+              <button aria-label={`Remover ${n}`} onClick={() => updateSettings({ senders: settings.senders.filter((x) => x !== n) })}><X size={14} /></button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="sender-add">
+        <input type="text" value={novo} placeholder="Nome (ex.: Ana)" onChange={(e) => setNovo(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") add(); }} aria-label="Novo nome" />
+        <button className="btn-sm btn-brand" onClick={add} disabled={!novo.trim()}><Plus size={14} /> Adicionar</button>
+      </div>
+      {settings.senders.length > 0 && (
+        <div className="form-row" style={{ marginTop: 14, marginBottom: 0 }}>
+          <label htmlFor="vendedor-cfg">Neste aparelho, contatando como</label>
+          <div><SenderSelect id="vendedor-cfg" /></div>
+        </div>
+      )}
     </div>
   );
 }
@@ -56,6 +97,8 @@ export function Configuracoes() {
           ))}
         </div>
       </div>
+
+      <Senders />
 
       <div className="panel">
         <h2>Preferências</h2>

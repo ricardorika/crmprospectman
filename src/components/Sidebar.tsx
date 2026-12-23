@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import { LayoutDashboard, Users, MessageSquare, Upload, Settings, LogOut, Download } from "lucide-react";
 import { db } from "../data/supabase";
 import { ALL, useData } from "../data/DataProvider";
+import { SenderSelect } from "./SenderSelect";
 
 function CompanySelect() {
   const { companies, companyId, setCompanyId, leads } = useData();
@@ -55,6 +56,10 @@ export function Sidebar({ email, open, onNavigate }: { email: string; open: bool
     <aside className={`sidebar ${open ? "open" : ""}`}>
       <Brand />
       <CompanySelect />
+      <div className="company-select">
+        <label htmlFor="vendedor">Contatando como</label>
+        <SenderSelect onNavigate={onNavigate} />
+      </div>
       <nav className="nav">
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} onClick={onNavigate}>

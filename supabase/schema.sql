@@ -142,3 +142,9 @@ grant select, insert, update, delete on public.companies to authenticated;
 
 -- Marca que as empresas padrão (Criapet, Dinâmica Sistemas) já foram criadas para o usuário
 alter table public.settings add column if not exists companies_seeded boolean not null default false;
+
+-- =====================================================================
+-- Quem contata (vendedores) — dez/2026
+-- Lista de nomes que entram no lugar de {vendedor} nas mensagens. Cada aparelho escolhe o seu.
+-- =====================================================================
+alter table public.settings add column if not exists senders text[] not null default '{}';

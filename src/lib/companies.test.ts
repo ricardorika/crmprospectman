@@ -23,7 +23,7 @@ describe("default companies", () => {
   it("Dinâmica templates fill cleanly (no leftover placeholders or brackets) and are signed", () => {
     const lead = { key: "x", nome: "Mercado Teste", tipo: "Supermercado/mercado", racas: "Mercado", local: "Erechim", instagram: "" } as Lead;
     for (const t of dinamica.templates) {
-      const out = fill(t.body, lead, dinamica.demo_url);
+      const out = fill(t.body, lead, dinamica.demo_url, "Ana");
       expect(out, t.name).not.toMatch(/[{}[\]|]/);
       expect(out, t.name).toContain("Dinâmica Sistemas");
       expect(spin(t.body, "y"), t.name).not.toMatch(/\[|\]/);
@@ -57,7 +57,7 @@ describe("default companies", () => {
     expect(mr.templates.length).toBeGreaterThanOrEqual(3);
     const lead = { key: "r", nome: "Restaurante Teste", tipo: "Restaurante", racas: "", local: "Erechim", instagram: "" } as Lead;
     for (const t of mr.templates) {
-      const out = fill(spin(t.body, "z"), lead, mr.demo_url);
+      const out = fill(spin(t.body, "z"), lead, mr.demo_url, "Ana");
       expect(out, t.name).not.toMatch(/[{}[\]|]/);
       expect(out, t.name).toMatch(/iFood/);
       expect(out, t.name).toContain("me responde AI");
@@ -73,5 +73,14 @@ describe("default companies", () => {
     expect(defaultFor("Criapet")?.name).toBe("Criapet");
     expect(defaultFor("Outra empresa")).toBeUndefined();
     expect(defaultFor(undefined)).toBeUndefined();
+  });
+
+  it("Dinâmica and me responde AI templates use {vendedor}, never a fixed name", () => {
+    for (const c of DEFAULT_COMPANIES.filter((c) => c.name !== "Criapet")) {
+      for (const t of c.templates) {
+        expect(t.body, t.name).toContain("{vendedor}");
+        expect(t.body, t.name).not.toMatch(/Ricardo/);
+      }
+    }
   });
 });

@@ -5,6 +5,7 @@ import type { Company, Lead, Settings, Status, Template } from "../lib/types";
 
 export const ALL = "all";
 const LS_KEY = "pm_company";
+const LS_SENDER = "pm_sender";
 
 export interface DataCtx {
   leads: Lead[];
@@ -18,6 +19,9 @@ export interface DataCtx {
   companyById(id: string | null | undefined): Company | undefined;
   saveCompany(c: Partial<Company> & { name: string }): Promise<Company | null>;
   settings: Settings;
+  /** Quem está contatando neste aparelho ({vendedor}); "" se ninguém escolhido. */
+  sender: string;
+  setSender(name: string): void;
   loading: boolean;
   error: string | null;
   reload(): Promise<void>;
@@ -46,6 +50,8 @@ export function DataProvider({ children, onError }: { children: ReactNode; onErr
   const [companies, setCompanies] = useState<Company[]>([]);
   const [companyId, setCompanyIdState] = useState<string>(() => localStorage.getItem(LS_KEY) || ALL);
   const setCompanyId = useCallback((id: string) => { setCompanyIdState(id); localStorage.setItem(LS_KEY, id); }, []);
+  const [senderRaw, setSenderRaw] = useState<string>(() => localStorage.getItem(LS_SENDER) || "");
+  const setSender = useCallback((n: string) => { setSenderRaw(n); localStorage.setItem(LS_SENDER, n); }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef({ leads, templates, settings });
@@ -129,10 +135,14 @@ export function DataProvider({ children, onError }: { children: ReactNode; onErr
   const scopedLeads = useMemo(() => (companyId === ALL ? leads : leads.filter((l) => l.company_id === companyId)), [leads, companyId]);
   const companyById = useCallback((id: string | null | undefined) => companies.find((c) => c.id === id), [companies]);
 
+  // Só vale um nome que está na lista; com um único nome cadastrado, ele já vem escolhido.
+  const sender = settings.senders.includes(senderRaw) ? senderRaw : settings.senders.length === 1 ? settings.senders[0] : "";
+
   const value = useMemo<DataCtx>(() => ({
+    sender, setSender,
     companies, companyId, setCompanyId, scopedLeads, companyById, saveCompany,
     leads, templates, settings, loading, error, reload, setStatus, setNote, markTemplateUsed, updateSettings, saveTemplate, deleteTemplate,
-  }), [companies, companyId, setCompanyId, scopedLeads, companyById, saveCompany, leads, templates, settings, loading, error, reload, setStatus, setNote, markTemplateUsed, updateSettings, saveTemplate, deleteTemplate]);
+  }), [sender, setSender, companies, companyId, setCompanyId, scopedLeads, companyById, saveCompany, leads, templates, settings, loading, error, reload, setStatus, setNote, markTemplateUsed, updateSettings, saveTemplate, deleteTemplate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

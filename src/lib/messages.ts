@@ -13,7 +13,12 @@ export function spin(t: string, seed: string): string {
   });
 }
 
-export function fill(body: string, l: Lead, demo: string): string {
+/** Whether a template needs the sender's name ({vendedor}). */
+export const needsSender = (body: string) => body.includes("{vendedor}");
+
+/** vendedor: who is contacting (chosen per device). Empty → "{vendedor}" stays visible so it's never sent blank. */
+export function fill(body: string, l: Lead, demo: string, vendedor = ""): string {
+  const v = vendedor.trim();
   const r = (l.racas || "").trim();
   const raca = !r || /v[aá]rias/i.test(r) ? "seus filhotes" : r;
   const t = spin(body, l.key || "x");
@@ -24,7 +29,8 @@ export function fill(body: string, l: Lead, demo: string): string {
     .replace(/\{ramo\}/g, r || (l.tipo || "").trim())
     .replace(/\{cidade\}/g, (l.local || "").trim())
     .replace(/\{instagram\}/g, (l.instagram || "").trim())
-    .replace(/\{demo\}/g, demo);
+    .replace(/\{demo\}/g, demo)
+    .replace(/\{vendedor\}/g, v || "{vendedor}");
 }
 
 const byPos = (a: Template, b: Template) => a.position - b.position;

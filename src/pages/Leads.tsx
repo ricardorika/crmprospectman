@@ -5,14 +5,15 @@ import { ALL, useData } from "../data/DataProvider";
 import { useToast } from "../components/Toast";
 import { LeadCard } from "../components/LeadCard";
 import { seguidoresNum, uf, type Phone } from "../lib/leads";
-import { fill, pickTemplate, waUrl } from "../lib/messages";
+import { fill, needsSender, pickTemplate, waUrl } from "../lib/messages";
+import { SenderSelect } from "../components/SenderSelect";
 import { leadsToCSV } from "../lib/csv";
 import { STATUSES, STATUS_LABEL, type Lead, type Status } from "../lib/types";
 
 type Ord = "nome" | "seg" | "uf";
 
 export function Leads() {
-  const { scopedLeads: leads, companyId, companyById, templates, settings, setStatus, setNote, markTemplateUsed, updateSettings } = useData();
+  const { scopedLeads: leads, companyId, companyById, templates, settings, setStatus, setNote, markTemplateUsed, updateSettings, sender } = useData();
   const showCompany = companyId === ALL;
   const toast = useToast();
   const [q, setQ] = useState("");
@@ -42,10 +43,18 @@ export function Leads() {
   const hrefFor = useCallback((l: Lead, p: Phone) => {
     const t = pickTemplate(l, templates, settings);
     const demo = companyById(l.company_id)?.demo_url || settings.demo_url;
-    return waUrl(p.full, t ? fill(t.body, l, demo) : "", settings.use_web);
-  }, [templates, settings, companyById]);
+    return waUrl(p.full, t ? fill(t.body, l, demo, sender) : "", settings.use_web);
+  }, [templates, settings, companyById, sender]);
+
+  // Algum modelo desta lista usa {vendedor}? Então precisa escolher quem está contatando.
+  const usesSender = useMemo(() => templates.some((t) => (companyId === ALL || t.company_id === companyId) && needsSender(t.body)), [templates, companyId]);
 
   const onWhatsApp = useCallback((l: Lead) => {
+    const tpl = pickTemplate(l, templates, settings);
+    if (tpl && needsSender(tpl.body) && !sender) {
+      toast("Escolha quem está contatando (no topo da lista ou no menu)", "err");
+      return false;
+    }
     if (settings.auto_mark && l.status === "novo") {
       setStatus(l, "contatado"); // also records template_used
       toast("Marcado como contatado");
@@ -53,7 +62,7 @@ export function Leads() {
       const t = pickTemplate(l, templates, settings);
       if (t) markTemplateUsed(l, t.name);
     }
-  }, [settings, templates, setStatus, markTemplateUsed, toast]);
+  }, [settings, templates, setStatus, markTemplateUsed, toast, sender]);
 
   const onNote = useCallback((l: Lead, n: string) => { setNote(l, n); toast("Anotação salva"); }, [setNote, toast]);
 
@@ -72,6 +81,14 @@ export function Leads() {
         <div><h1>Leads</h1><p>{showCompany ? "Contatos de todas as empresas" : `Lista da ${companyById(companyId)?.name ?? "empresa"}`} para prospectar pelo WhatsApp.</p></div>
         <div className="actions"><button onClick={exportCSV} disabled={!list.length}><Download size={16} /> Exportar CSV</button></div>
       </div>
+
+      {usesSender && !sender && (
+        <div className="panel sender-alert">
+          <b>Quem está contatando?</b>
+          <span className="hint">O nome escolhido entra nas mensagens no lugar de <code>{"{vendedor}"}</code>. Fica salvo neste aparelho.</span>
+          <SenderSelect id="vendedor-leads" />
+        </div>
+      )}
 
       <div className="panel">
         <div className="toolbar">

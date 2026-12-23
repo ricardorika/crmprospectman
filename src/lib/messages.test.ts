@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { spin, fill, pickTemplate, templateFits, SEGMENTOS, waUrl, DEFAULT_TEMPLATES, DEFAULT_DEMO } from "./messages";
+import { spin, fill, needsSender, pickTemplate, templateFits, SEGMENTOS, waUrl, DEFAULT_TEMPLATES, DEFAULT_DEMO } from "./messages";
 import type { Lead, Settings, Template } from "./types";
 
 const lead = (p: Partial<Lead> = {}): Lead => ({
@@ -140,5 +140,19 @@ describe("pickTemplate — segmento material de construção/elétrico", () => {
     expect(templateFits(tpl("x", 0, true, { tipo: "loja/varejo" }), lead({ tipo: "Loja/varejo" }))).toBe(true);
     expect(templateFits(tpl("x", 0, true, { tipo: SEG }), lead({ tipo: "Loja/varejo", racas: "Ótica" }))).toBe(false);
     expect(SEGMENTOS.map((s) => s.nome)).toContain(SEG);
+  });
+});
+
+describe("fill — {vendedor}", () => {
+  it("puts the selected sender's name", () => {
+    expect(fill("Meu nome é {vendedor}, da X.", lead(), "", "Ana")).toBe("Meu nome é Ana, da X.");
+  });
+  it("leaves the placeholder visible when nobody is selected", () => {
+    expect(fill("Meu nome é {vendedor}.", lead(), "")).toBe("Meu nome é {vendedor}.");
+    expect(fill("Meu nome é {vendedor}.", lead(), "", "  ")).toBe("Meu nome é {vendedor}.");
+  });
+  it("needsSender tells whether a template uses {vendedor}", () => {
+    expect(needsSender("Oi {vendedor}")).toBe(true);
+    expect(needsSender("Oi {nome}")).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ export interface DefaultCompany { name: string; demo_url: string; templates: Def
 
 const SITE = "https://www.sistemasdinamica.com.br/";
 
+// Assinatura: {vendedor} = quem está contatando (escolhido em cada aparelho).
 // Tom do site da Dinâmica: direto, "Chega de…", "suporte de gente de verdade", demonstração grátis e sem compromisso.
 // Sem preço, nº de clientes ou teste grátis (não constam no site).
 const DINAMICA: DefaultTemplate[] = [
@@ -13,7 +14,7 @@ const DINAMICA: DefaultTemplate[] = [
     tipo: "Supermercado/mercado",
     body: `[Oi|Olá|Bom dia], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente trabalha|Trabalhamos] com sistema de gestão para [mercados e supermercados|supermercados e mercados] da região.
+Meu nome é {vendedor}, sou da Dinâmica Sistemas, aqui de Erechim. [A gente trabalha|Trabalhamos] com sistema de gestão para [mercados e supermercados|supermercados e mercados] da região.
 
 [Chega de fila travada no caixa:|Pra acabar com fila no caixa:] frente de caixa rápida com PIX e TEF integrado (cartão direto no caixa, sem digitar valor na maquininha), tributação por item, promoção que já vale em todos os caixas e aviso quando o produto está acabando.
 
@@ -26,7 +27,7 @@ E a gestão fiscal e financeira completa: NFC-e e NF-e na hora, sem abrir o site
     tipo: "Loja/varejo",
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [Queria te apresentar|Vim te apresentar] nosso sistema de gestão para [loja|comércio].
+Meu nome é {vendedor}, sou da Dinâmica Sistemas, aqui de Erechim. [Queria te apresentar|Vim te apresentar] nosso sistema de gestão para [loja|comércio].
 
 [No dia a dia do balcão, ele resolve:|Ele organiza o dia a dia do balcão:]
 • Orçamento rápido, que vira venda sem digitar tudo de novo quando o cliente aprova
@@ -44,7 +45,7 @@ E o suporte é de gente de verdade, aqui da região.
     tipo: "Material de construção/elétrico",
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um sistema de gestão [feito pro dia a dia de|que atende muito bem] loja de material de construção, ferragem e elétrico.
+Meu nome é {vendedor}, sou da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um sistema de gestão [feito pro dia a dia de|que atende muito bem] loja de material de construção, ferragem e elétrico.
 
 • Orçamento de obra com muitos itens, que vira venda sem digitar tudo de novo quando o cliente aprova
 • Controle de pedidos e entregas: o que foi separado, o que já saiu e o que falta entregar
@@ -61,7 +62,7 @@ E o suporte é de gente de verdade, aqui da região.
     tipo: "Loja de roupa/calçados",
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um sistema de gestão [feito pro dia a dia de|que facilita muito a vida de] loja de roupas e calçados.
+Meu nome é {vendedor}, sou da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um sistema de gestão [feito pro dia a dia de|que facilita muito a vida de] loja de roupas e calçados.
 
 • Condicional sob controle: o que cada cliente levou pra provar, o prazo pra devolver e o que virou venda
 • Pedidos e encomendas de clientes, pra não perder venda daquela peça que está em falta
@@ -78,7 +79,7 @@ Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um si
     tipo: "Atacado/distribuidora",
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [Trabalhamos|A gente trabalha] com sistema de gestão para atacado e distribuidora.
+Meu nome é {vendedor}, sou da Dinâmica Sistemas, aqui de Erechim. [Trabalhamos|A gente trabalha] com sistema de gestão para atacado e distribuidora.
 
 • Orçamento que vira pedido, e pedido que vira nota, sem digitar tudo de novo
 • Controle de pedidos dos clientes: o que está separado, faturado e entregue
@@ -93,7 +94,7 @@ Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [Trabalhamos|A gente trab
     tipo: "Mecânica/autoelétrica",
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um sistema de gestão que [atende|funciona muito bem para] oficina, autoelétrica e autopeças.
+Meu nome é {vendedor}, sou da Dinâmica Sistemas, aqui de Erechim. [A gente tem|Temos] um sistema de gestão que [atende|funciona muito bem para] oficina, autoelétrica e autopeças.
 
 • Orçamento que vira ordem de serviço quando o cliente aprova
 • Ordem de serviço com peças e mão de obra, sem papelada
@@ -110,7 +111,7 @@ E o suporte é de gente de verdade, aqui da região.
     tipo: null,
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo, da Dinâmica Sistemas, aqui de Erechim. [A gente ajuda|Ajudamos] empresas da região com sistema de gestão: orçamentos e pedidos, nota fiscal na hora, PDV com PIX, estoque, compras e financeiro.
+Meu nome é {vendedor}, sou da Dinâmica Sistemas, aqui de Erechim. [A gente ajuda|Ajudamos] empresas da região com sistema de gestão: orçamentos e pedidos, nota fiscal na hora, PDV com PIX, estoque, compras e financeiro.
 
 [Sem digitar tudo de novo e com suporte de gente de verdade.|E com suporte de gente de verdade, aqui de Erechim.]
 
@@ -128,7 +129,7 @@ const MERESPONDE: DefaultTemplate[] = [
     tipo: null,
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo e trabalho com o me responde AI. [Pra quem vende pelo iFood|Se vocês vendem pelo iFood], tenho uma coisa que pode ajudar.
+Meu nome é {vendedor} e trabalho com o me responde AI. [Pra quem vende pelo iFood|Se vocês vendem pelo iFood], tenho uma coisa que pode ajudar.
 
 [Quem vai pedir também lê as avaliações,|Avaliação sem resposta pesa na hora do cliente escolher,] e na correria do dia a dia responder uma por uma acaba ficando pra depois.
 
@@ -141,7 +142,7 @@ O me responde AI lê cada avaliação do iFood e escreve uma resposta personaliz
   {
     name: "Curta (pergunta)",
     tipo: null,
-    body: `[Oi|Olá], {nome}! Tudo bem? Sou o Ricardo, do me responde AI.
+    body: `[Oi|Olá], {nome}! Tudo bem? Aqui é {vendedor}, do me responde AI.
 
 [Uma pergunta rápida:|Pergunta rápida:] vocês conseguem responder todas as avaliações do iFood?
 
@@ -154,7 +155,7 @@ A gente usa IA pra responder cada avaliação de forma personalizada, com a sua 
     tipo: null,
     body: `[Oi|Olá], {nome}! [Tudo bem?|Tudo certo?]
 
-Sou o Ricardo e trabalho com o me responde AI. [A mesma reclamação aparece de novo no iFood?|Sabe aquela reclamação que se repete no iFood?] Atraso na entrega, item faltando, qualidade da comida...
+Meu nome é {vendedor} e trabalho com o me responde AI. [A mesma reclamação aparece de novo no iFood?|Sabe aquela reclamação que se repete no iFood?] Atraso na entrega, item faltando, qualidade da comida...
 
 O me responde AI responde cada avaliação com IA (você aprova antes) e ainda mostra num painel a nota média e os assuntos que mais aparecem: o que investigar e o que está indo bem.
 

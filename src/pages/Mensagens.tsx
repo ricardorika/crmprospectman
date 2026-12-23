@@ -11,7 +11,7 @@ import type { Template } from "../lib/types";
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export function Mensagens() {
-  const { leads, templates, settings, companies, companyId, setCompanyId, companyById, saveTemplate, deleteTemplate, updateSettings, reload, saveCompany } = useData();
+  const { leads, templates, settings, companies, companyId, setCompanyId, companyById, saveTemplate, deleteTemplate, updateSettings, reload, saveCompany, sender } = useData();
   const toast = useToast();
   // Templates belong to one company: with "Todas" selected, edit the first one.
   const cid = companyId === ALL ? companies[0]?.id ?? "" : companyId;
@@ -104,10 +104,10 @@ export function Mensagens() {
       const l = src[(i * 37 + shift * 11) % src.length];
       const t = settings.auto_rotate ? pickTemplate({ ...l, template_used: null }, own, settings) : sel;
       const useBody = t?.id === sel?.id ? body : t?.body ?? "";
-      out.push({ l, name: t?.name ?? "", text: fill(useBody, l, company?.demo_url || settings.demo_url) });
+      out.push({ l, name: t?.name ?? "", text: fill(useBody, l, company?.demo_url || settings.demo_url, sender) });
     }
     return out;
-  }, [companyLeads, shift, own, settings, sel, body, company]);
+  }, [companyLeads, shift, own, settings, sel, body, company, sender]);
 
   return (
     <div className="page">
@@ -164,8 +164,8 @@ export function Mensagens() {
               </div>
               <textarea value={body} onChange={(e) => onBody(e.target.value)} onBlur={flush} spellCheck />
               <p className="hint">
-                Campos: <code>{"{nome}"}</code> <code>{"{tipo}"}</code> <code>{"{ramo}"}</code> <code>{"{raca}"}</code> <code>{"{cidade}"}</code> <code>{"{instagram}"}</code> <code>{"{demo}"}</code>
-                {" · "}<code>{"{demo}"}</code> = link da empresa ({company?.demo_url || "—"}) · Variações: <code>[Oi|Olá|Opa]</code> escolhe uma por lead.
+                Campos: <code>{"{nome}"}</code> <code>{"{tipo}"}</code> <code>{"{ramo}"}</code> <code>{"{raca}"}</code> <code>{"{cidade}"}</code> <code>{"{instagram}"}</code> <code>{"{demo}"}</code> <code>{"{vendedor}"}</code>
+                {" · "}<code>{"{demo}"}</code> = link da empresa ({company?.demo_url || "—"}) · <code>{"{vendedor}"}</code> = quem está contatando ({sender || "ninguém escolhido"}) · Variações: <code>[Oi|Olá|Opa]</code> escolhe uma por lead.
               </p>
               <div className="row" style={{ marginTop: 16, justifyContent: "space-between" }}>
                 <h2 style={{ margin: 0 }}>Pré-visualização</h2>

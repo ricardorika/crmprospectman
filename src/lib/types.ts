@@ -68,4 +68,6 @@ export interface Settings {
   auto_mark: boolean;
   auto_rotate: boolean;
   current_template: string | null;
+  /** Nomes de quem contata ({vendedor}); cada aparelho escolhe um. */
+  senders: string[];
 }

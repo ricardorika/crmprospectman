@@ -10,7 +10,8 @@ export interface LeadCardProps {
   /** Resolves the template for this lead now (used for the label and the link). */
   template: Template | undefined;
   hrefFor(lead: Lead, phone: Phone): string;
-  onWhatsApp(lead: Lead, phone: Phone): void;
+  /** Return false to cancel opening WhatsApp (e.g. nobody chosen as sender). */
+  onWhatsApp(lead: Lead, phone: Phone): boolean | void;
   onStatus(lead: Lead, s: Status): void;
   onNote(lead: Lead, note: string): void;
   /** Shown as a tag when listing several companies. */
@@ -58,7 +59,7 @@ export const LeadCard = memo(function LeadCard({ lead: l, template, hrefFor, onW
         <div className="phones">
           {ps.map((p, i) => (
             <a key={p.full + i} className="btn btn-wa" href={hrefFor(l, p)} target="_blank" rel="noopener"
-              onClick={(e) => { e.currentTarget.href = hrefFor(l, p); onWhatsApp(l, p); }}>
+              onClick={(e) => { if (onWhatsApp(l, p) === false) { e.preventDefault(); return; } e.currentTarget.href = hrefFor(l, p); }}>
               💬 {p.label}
             </a>
           ))}
